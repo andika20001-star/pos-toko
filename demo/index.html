@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo POS toko</title>
+<meta name="claude:search" content="Demo interaktif aplikasi kasir (POS) kedai dengan tiga perangkat: kasir, pelayan, dan dapur. Orang bisa membuat pesanan, membayar tunai, EDC, atau QRIS statis, melihat struk, menutup shift, memberi diskon dan pengembalian uang dengan PIN supervisor, serta mematikan internet dan server toko untuk mencoba mode offline dan sinkronisasi. Tampilan hijau tua dengan kartu menu berwarna. Data hanya contoh.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eceeed,#101615);--panel:light-dark(#fff,#1a2221);--ink:light-dark(#14201f,#eef3f2);--dim:light-dark(#566463,#a3b1af);--line:light-dark(#d5dad9,#33403e);--brand:#17413f;--go:light-dark(#d42f47,#e0435a);--ok:light-dark(#176b45,#7bd3a5);--warn:light-dark(#8a5200,#f2bd66);--bad:light-dark(#b3192f,#ff9aa8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+#app{height:100%}
+.app{container-type:inline-size;position:relative;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"top" "main" "nav";height:100%;overflow:hidden;background:var(--bg)}
+.app h1,.app h2{margin:0 0 8px;font-size:20px;line-height:1.2}.app p{margin:0 0 12px}.app .big{font-size:36px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.app button,.app input,.app select,.app textarea,.srv button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:48px;padding:8px 14px;touch-action:manipulation}
+.app button{cursor:pointer;-webkit-user-select:none;user-select:none}.app button:active{filter:brightness(.92)}.app button:disabled{opacity:.5;cursor:default}
+.app :focus-visible{outline:3px solid #3f8cff;outline-offset:2px}
+.app .go{background:var(--go);border-color:var(--go);color:#fff;font-weight:700}
+.app .link{min-height:44px;border:0;background:none;color:var(--bad);text-decoration:underline;padding:4px 8px}
+.top{grid-area:top;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--brand);color:#fff;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top))}
+.top .who,.top .net{display:grid;line-height:1.25}.top span{font-size:13px;opacity:.88}
+.app .net{border:0;text-align:right;background:#ffffff1f;color:#fff;max-width:62%;padding:5px 12px}.app .net.warn{background:#ffd58a;color:#3a2500}.app .net.bad{background:#ffc2ca;color:#5c0414}
+nav{grid-area:nav;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav:empty{display:none}
+.app nav button{flex:1;border:0;border-radius:0;min-height:56px;padding:4px;background:none;color:var(--dim)}.app nav button[aria-current]{color:var(--ink);font-weight:700;box-shadow:inset 0 4px var(--go)}
+nav i{font-style:normal;font-size:13px;font-weight:700;background:var(--brand);color:#fff;border-radius:99px;padding:2px 7px;margin-left:6px}nav i.red{background:var(--go)}
+main{grid-area:main;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}.app .tabs button{flex:none}.app .tabs [aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.app .menu button{position:relative;display:flex;flex-direction:column;justify-content:space-between;text-align:left;min-height:112px;padding:12px;border:0;color:#fff;background:#6a3b28}.menu b{font-size:18px;line-height:1.15;padding-right:24px}
+.app .menu .c1{background:#1c6470}.app .menu .c2{background:#a93622}.app .menu .c3{background:#7a5a00}
+.menu i{position:absolute;top:8px;right:8px;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:99px;background:#fff;color:#14201f;font-style:normal;font-weight:700}
+.app .bar{position:sticky;bottom:0;margin-top:14px;width:100%;display:flex;justify-content:space-between;align-items:center;min-height:56px}
+aside{display:none;flex-direction:column;background:var(--panel);padding:12px;overflow:auto}
+aside.open{display:flex;position:absolute;inset:0;z-index:5;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.head{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:8px}.app .table{flex:1;display:flex;justify-content:space-between;font-weight:700}.table span{font-weight:400;color:var(--dim)}.app .x{width:48px;font-size:24px;line-height:1;padding:0}
+.lines{list-style:none;margin:0;padding:0;flex:1 0 120px;overflow:auto}.lines li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lines .name{flex:1;display:grid;text-align:left}.app button.name{border:0;padding:4px 0;background:none}.name span,.hint{font-size:14px;color:var(--dim)}.void b,.void .num{text-decoration:line-through;color:var(--dim)}
+.qty{display:flex;align-items:center}.app .qty button{width:44px;min-height:44px;padding:0;font-size:20px}.qty b{width:30px;text-align:center}.num,dd,td{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dialog .lines{max-height:46vh}
+.app dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:10px 0}dd{margin:0;text-align:right}.tot{font-size:20px;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{flex:1 1 120px}
+.app .ord{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;margin-bottom:8px;gap:2px 12px}.ord .num{text-align:right;order:0}.ord span{font-size:14px;color:var(--dim)}.ord .st{text-align:right;font-weight:700}.ord .st.ok{color:var(--ok)}.ord .st.warn{color:var(--warn)}
+.ord b:nth-of-type(2){grid-area:1/2}.ord span:first-of-type{grid-area:2/1}.app .ord[aria-current]{outline:3px solid var(--brand)}
+.tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-items:start}
+.tickets article{background:var(--panel);border-radius:10px;overflow:hidden}.tickets header{display:flex;justify-content:space-between;background:var(--brand);color:#fff;padding:10px 12px;font-size:18px}.tickets header.late{background:var(--go)}.tickets footer{padding:8px 12px;font-size:14px;color:var(--dim)}
+.app .k{display:grid;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px}.k b{font-size:18px}.k em{font-style:normal;font-weight:700;color:var(--bad)}.k span{font-size:14px;color:var(--dim)}.app .k.cooking{background:light-dark(#ffe7bd,#4a3410)}.app .k.ready{background:light-dark(#c9ecd8,#16452f)}.k.void b{text-decoration:line-through}
+.card,.dialog{background:var(--panel);border-radius:12px;padding:16px;margin-bottom:12px}.narrow{max-width:440px;margin-inline:auto}.card{max-width:680px}[data-view=shift] .narrow{max-width:680px;margin-inline:0}
+.app form{display:grid;gap:6px}.app label{font-weight:600;margin-top:6px}.app textarea{resize:vertical;line-height:1.5}.app .sub{font-size:17px;margin:16px 0 8px}.app input:not([type=checkbox]),.app select,.app textarea{width:100%;font-size:18px}.app form>.go{margin-top:12px;min-height:54px}.check{display:flex;gap:10px;align-items:center;min-height:48px}.check input{width:26px;min-height:26px;flex:none;accent-color:var(--go)}
+.quick{display:flex;flex-wrap:wrap;gap:6px}.quick button{flex:1 1 auto}
+.empty{color:var(--dim);padding:20px 4px}.alert{background:light-dark(#ffe1e5,#4b1620);color:var(--ink);padding:10px 12px;border-radius:8px}
+.issues{background:light-dark(#ffe7bd,#4a3410)}.issues ul{margin:0;padding-left:20px}
+.veil{position:absolute;inset:0;background:#0009;z-index:9}.dialog{position:absolute;z-index:10;left:0;right:0;bottom:0;margin:0;max-height:94%;overflow:auto;border-radius:16px 16px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.app .grid button{display:grid;place-items:center;padding:8px 2px;min-height:68px}.grid b{font-size:22px}.grid span{font-size:13px}.app .grid .used{background:var(--brand);color:#fff}.dialog>button{width:100%}
+.paper{background:#fff;color:#111;padding:14px 10px;margin:0 auto 12px;width:max-content;max-width:100%;overflow:auto;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid #ccc}.paper span{display:block;white-space:pre}.paper .center{text-align:center}.paper .b{font-weight:700}
+.toast{position:absolute;z-index:20;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));margin:0;padding:14px 16px;border-radius:10px;background:var(--ink);color:var(--panel)}.app .toast{margin:0}.toast.bad{background:#8f1226;color:#fff}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;white-space:normal}.neg{color:var(--bad);font-weight:700}
+.pairing{display:block;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 16px}
+@container (min-width:720px){
+  .top,nav,main,aside{z-index:auto}
+  main{padding:16px}aside,aside.open{display:flex;position:static;border-left:1px solid var(--line)}aside[hidden]{display:none!important}
+  .bar,aside .head .x{display:none!important}.dialog{left:50%;right:auto;bottom:auto;top:50%;translate:-50% -50%;width:min(480px,94%);border-radius:16px}.toast{left:auto;width:360px}
+}
+@supports selector(:has(*)){.app:has(aside:not([hidden])){--side:360px}}
+@container (min-width:720px){main{margin-right:var(--side,0)}aside,aside.open{position:absolute;inset:0 0 0 auto;width:360px;grid-area:main;height:100%}}
+.srv{height:auto;padding:24px;max-width:900px;margin:auto}.srv .staff{display:grid;gap:10px;max-width:360px}.srv input,.srv select{font:inherit;width:100%;min-height:44px}.srv .code{font-size:72px;font-weight:700;letter-spacing:.12em;margin:0}.srv td,.srv th{text-align:left}
+@media print{body *{visibility:hidden}.paper,.paper *{visibility:visible}.paper{position:fixed;left:0;top:0;border:0}}
+
+body{display:flex;flex-direction:column;overflow:hidden}
+.sim{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:8px 12px;background:light-dark(#fff,#0b100f);border-bottom:1px solid var(--line)}
+.sim div{display:flex;gap:6px;flex-wrap:wrap}.sim button{font:inherit;color:inherit;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer}.sim button[aria-pressed=true]{background:var(--ink);color:var(--panel);font-weight:700}
+.sim label{display:flex;gap:8px;align-items:center;min-height:44px;margin-right:8px;font-weight:600}.sim input{appearance:none;width:48px;height:28px;margin:0;border-radius:99px;background:var(--go);position:relative;cursor:pointer}.sim input::after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fff}.sim input:checked{background:#1d7a50}.sim input:checked::after{left:23px}
+.sim :focus-visible{outline:3px solid #3f8cff;outline-offset:2px}.sim small{font-size:13px;color:var(--dim)}
+.frames{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}.frames>*{display:none;min-height:0}
+[data-d=kasir] #d-kasir,[data-d=pelayan] #d-pelayan,[data-d=dapur] #d-dapur{display:grid}[data-d=cetak] #cetak{display:flex}
+#cetak{flex-wrap:wrap;gap:16px;align-content:flex-start;justify-content:center;overflow:auto;padding:16px}figure{margin:0}figcaption{font-size:14px;color:var(--dim);margin-bottom:6px}
+</style>
+</head>
+<body data-d="kasir">
+<div class="sim"><div role="group" aria-label="Pilih perangkat"><button data-d-btn="kasir">Kasir</button><button data-d-btn="pelayan">Pelayan</button><button data-d-btn="dapur">Dapur</button><button data-d-btn="cetak">Cetakan <span id="n-cetak"></span></button></div><div><label><input type="checkbox" id="t-internet" checked>Internet</label><label><input type="checkbox" id="t-server" checked>Server toko</label></div><small>Data contoh. PIN kasir 111111, supervisor 222222.</small></div>
+<div class="frames"><div id="d-kasir"></div><div id="d-pelayan"></div><div id="d-dapur"></div><div id="cetak"></div></div>
+<script type="module">
+// ===== web/core.js =====
+// Aturan bisnis yang dipakai bersama oleh PWA, server toko, dan demo.
+// Semua perubahan adalah event. Keadaan toko = hasil fold() dari semua event.
+
+// Data contoh. Dipakai sampai toko menyimpan menu dan pengaturannya sendiri.
+const STORE = { name: 'Kedai Contoh', address: 'Jl. Contoh No. 1', taxPct: 10 };
+const MENU = [
+  ['kopsu', 'Es kopi susu', 22000, 'Kopi', 'Bar'], ['amer', 'Americano', 18000, 'Kopi', 'Bar'],
+  ['latte', 'Caffe latte', 26000, 'Kopi', 'Bar'], ['tubruk', 'Kopi tubruk', 12000, 'Kopi', 'Bar'],
+  ['teh', 'Es teh manis', 8000, 'Non-kopi', 'Bar'], ['jeruk', 'Es jeruk', 12000, 'Non-kopi', 'Bar'],
+  ['coklat', 'Cokelat dingin', 24000, 'Non-kopi', 'Bar'],
+  ['nasgor', 'Nasi goreng', 32000, 'Makanan', 'Dapur'], ['migor', 'Mi goreng', 30000, 'Makanan', 'Dapur'],
+  ['ayam', 'Ayam geprek', 28000, 'Makanan', 'Dapur'], ['soto', 'Soto ayam', 27000, 'Makanan', 'Dapur'],
+  ['kentang', 'Kentang goreng', 20000, 'Camilan', 'Dapur'], ['pisang', 'Pisang goreng', 16000, 'Camilan', 'Dapur'],
+  ['roti', 'Roti bakar', 18000, 'Camilan', 'Dapur'],
+].map(([id, name, price, cat, station]) => ({ id, name, price, cat, station, active: true }));
+const STATIONS = ['Dapur', 'Bar'];
+const TABLES = Array.from({ length: 8 }, (_, i) => String(i + 1));
+const TERMINALS = [{ id: 'EDC-1', name: 'EDC kasir depan' }, { id: 'EDC-2', name: 'EDC cadangan' }];
+const METHODS = { tunai: 'Tunai', edc: 'EDC', qris_statis: 'QRIS statis' };
+const ROLE_EVENTS = {
+  kasir: null, // semua jenis
+  pelayan: ['order.open', 'kitchen.send', 'line.status', 'line.void', 'receipt.print', 'order.move', 'order.merge'],
+  dapur: ['line.status'],
+};
+
+/** PIN karyawan disimpan sebagai PBKDF2, supaya persetujuan bisa diperiksa di perangkat saat offline. */
+async function pinHash(pin, salt) {
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 200000 }, key, 256);
+  return [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const STATUS = ['queued', 'cooking', 'ready', 'served'];
+const STATUS_LABEL = { queued: 'Antre', cooking: 'Dimasak', ready: 'Siap', served: 'Diantar', void: 'Batal' };
+
+const rp = n => (n < 0 ? '-' : '') + 'Rp' + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+function newId() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+  // randomUUID hanya ada di HTTPS atau localhost; getRandomValues ada di mana saja.
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+const isStr = (v, max = 200) => typeof v === 'string' && v.length > 0 && v.length <= max;
+const isMoney = v => Number.isSafeInteger(v) && v >= 0 && v <= 1e12;
+const approved = p => isStr(p.approvedBy, 60) && isStr(p.reason);
+const names = (a, max) => Array.isArray(a) && a.length <= max && a.every(x => isStr(x, 20)) && new Set(a).size === a.length;
+const isItem = m => m && isStr(m.id, 64) && isStr(m.name, 60) && isMoney(m.price) && isStr(m.cat, 30) && STATIONS.includes(m.station) && typeof m.active === 'boolean';
+const isTax = t => typeof t === 'number' && t >= 0 && t <= 100;
+const RULES = {
+  'item.save': p => (isItem(p) && isStr(p.approvedBy, 60)) || 'menu tidak valid',
+  'menu.replace': p => (Array.isArray(p.items) && p.items.length > 0 && p.items.length <= 500 && p.items.every(isItem) && isStr(p.approvedBy, 60)) || 'daftar menu tidak valid',
+  'settings.save': p => (isStr(p.name, 40) && typeof p.address === 'string' && p.address.length <= 120 && isTax(p.taxPct) && names(p.tables, 200)
+    && Array.isArray(p.terminals) && p.terminals.length <= 20 && p.terminals.every(t => t && isStr(t.id, 40) && isStr(t.name, 40)) && isStr(p.approvedBy, 60)) || 'pengaturan tidak valid',
+  'order.move': p => p.table === null || isStr(p.table, 20) || 'meja tidak valid',
+  'order.merge': p => isStr(p.into, 64) || 'tujuan gabung tidak valid',
+  'shift.open': p => isMoney(p.cash) || 'kas awal tidak valid',
+  'shift.close': p => (isMoney(p.cash) && p.terminals && typeof p.terminals === 'object' && Object.values(p.terminals).every(isMoney)) || 'hasil hitung tidak valid',
+  'order.open': p => (isStr(p.number, 40) && (p.table === null || isStr(p.table, 20)) && isTax(p.taxPct)) || 'data order tidak valid',
+  'kitchen.send': p => (Array.isArray(p.lines) && p.lines.length > 0 && p.lines.length <= 100 && p.lines.every(l =>
+    isStr(l.id, 64) && isStr(l.name) && isMoney(l.price) && Number.isSafeInteger(l.qty) && l.qty > 0 && l.qty <= 999)) || 'isi pesanan tidak valid',
+  'line.status': p => (isStr(p.lineId, 64) && STATUS.includes(p.status)) || 'status tidak valid',
+  'line.void': p => isStr(p.lineId, 64) || 'item tidak valid',
+  'order.discount': p => (isMoney(p.amount) && approved(p)) || 'diskon tidak valid',
+  'order.refund': p => (p.method in METHODS && isMoney(p.amount) && p.amount > 0 && isStr(p.shiftId, 64) && approved(p) && (p.method !== 'edc' || isStr(p.terminal, 40))) || 'pengembalian tidak valid',
+  'cash.move': p => (['masuk', 'keluar'].includes(p.kind) && isMoney(p.amount) && p.amount > 0 && approved(p)) || 'kas tidak valid',
+  'order.pay': p => (p.method in METHODS && isMoney(p.amount) && p.amount > 0 && isStr(p.shiftId, 64)
+    && (p.method !== 'edc' || (isStr(p.terminal, 40) && isStr(p.ref, 40)))
+    && (p.items === undefined || (Array.isArray(p.items) && p.items.length <= 100 && p.items.every(i => i && isStr(i.id, 64) && Number.isSafeInteger(i.qty) && i.qty > 0)))) || 'pembayaran tidak valid',
+  'receipt.print': () => true,
+};
+
+/** Mengembalikan null bila sah, atau alasan penolakan. */
+function validate(ev) {
+  if (!ev || typeof ev !== 'object') return 'format event tidak valid';
+  if (!isStr(ev.id, 64) || !isStr(ev.deviceId, 64) || !isStr(ev.entityId, 64)) return 'identitas event tidak valid';
+  if (!Number.isSafeInteger(ev.seq) || !Number.isFinite(ev.time)) return 'urutan atau waktu tidak valid';
+  if (!Object.hasOwn(RULES, ev.type)) return `jenis event tidak dikenal`;
+  if (!ev.payload || typeof ev.payload !== 'object') return 'isi event kosong';
+  const r = RULES[ev.type](ev.payload);
+  return r === true ? null : r;
+}
+
+// Event bisa tiba tidak berurutan (misalnya setelah server toko diganti),
+// jadi pembuka diproses lebih dulu, lalu item, lalu sisanya.
+const PASS = { 'shift.open': 0, 'order.open': 0, 'kitchen.send': 1 };
+const CONFIG = ['item.save', 'menu.replace', 'settings.save'];
+const byTime = (a, b) => a.time - b.time || (a.id < b.id ? -1 : 1);
+
+function fold(events) {
+  const s = { orders: new Map(), shifts: new Map(), tickets: [], issues: [], approvals: [], store: STORE, tables: TABLES, terminals: TERMINALS };
+  const conf = [], links = [];
+  const seen = new Set();
+  const passes = [[], [], []];
+  for (const e of events) if (!e.rejected && !seen.has(e.id)) {
+    seen.add(e.id);
+    (CONFIG.includes(e.type) ? conf : e.type === 'order.move' || e.type === 'order.merge' ? links : passes[PASS[e.type] ?? 2]).push(e);
+    if (e.payload.approvedBy && e.payload.reason) s.approvals.push(e);
+  }
+  // Pengaturan: perubahan terakhir menurut waktu yang berlaku, per menu.
+  let menu = new Map(MENU.map(m => [m.id, m]));
+  const terms = new Map(TERMINALS.map(t => [t.id, t.name]));
+  for (const { type, payload: { approvedBy, ...p } } of conf.sort(byTime)) {
+    if (type === 'item.save') menu.set(p.id, p);
+    else if (type === 'menu.replace') menu = new Map(p.items.map(m => [m.id, m]));
+    else { s.store = { name: p.name, address: p.address, taxPct: p.taxPct }; s.tables = p.tables; s.terminals = p.terminals; p.terminals.forEach(t => terms.set(t.id, t.name)); }
+  }
+  s.menu = [...menu.values()];
+  s.terminalName = id => terms.get(id) ?? id;
+  // Gabung bill: data order asal, termasuk yang datang terlambat, mengalir ke order tujuan.
+  const alias = new Map();
+  s.resolve = id => { while (alias.has(id)) id = alias.get(id); return id; };
+  for (const e of links.sort(byTime)) if (e.type === 'order.merge') { const a = s.resolve(e.entityId), b = s.resolve(e.payload.into); if (a !== b) alias.set(a, b); }
+  const lines = new Map();
+  for (const e of passes.flat()) {
+    const p = e.payload, o = s.orders.get(s.resolve(e.entityId));
+    if (e.type === 'shift.open') s.shifts.set(e.entityId, { id: e.entityId, deviceId: e.deviceId, openedAt: e.time, cash: p.cash, staff: p.staff, closed: null, payments: [], moves: [] });
+    else if (e.type === 'order.open') s.orders.set(e.entityId, { id: e.entityId, number: p.number, table: p.table, taxPct: p.taxPct, openedAt: e.time, deviceId: e.deviceId, lines: [], payments: [], prints: 0, disc: new Map(), merged: [] });
+    else if (e.type === 'shift.close') { const sh = s.shifts.get(e.entityId); if (sh && !sh.closed) sh.closed = { at: e.time, ...p }; }
+    else if (e.type === 'cash.move') s.shifts.get(e.entityId)?.moves.push({ at: e.time, ...p });
+    else if (!o) s.issues.push({ id: e.id, kind: 'yatim', text: 'Data menunggu order induknya tersinkron' });
+    else if (e.type === 'kitchen.send') {
+      const t = { id: e.id, orderId: o.id, number: o.number, table: o.table, at: e.time, lines: [] };
+      for (const l of p.lines) if (!lines.has(l.id)) { const x = { ...l, status: 'queued' }; lines.set(l.id, x); o.lines.push(x); t.lines.push(x); }
+      s.tickets.push(t);
+    }
+    else if (e.type === 'line.status') { const l = lines.get(p.lineId); if (l && l.status !== 'void' && STATUS.indexOf(p.status) > STATUS.indexOf(l.status)) l.status = p.status; }
+    else if (e.type === 'line.void') { const l = lines.get(p.lineId); if (l && l.status !== 'void') Object.assign(l, { status: 'void', voidedAt: e.time, voidReason: p.reason, voidedBy: p.approvedBy }); }
+    else if (e.type === 'order.discount') o.disc.set(e.entityId, p);
+    else if (e.type === 'order.refund') { const r = { id: e.id, at: e.time, deviceId: e.deviceId, orderId: o.id, ...p, amount: -p.amount, refund: true }; o.payments.push(r); s.shifts.get(p.shiftId)?.payments.push(r); }
+    else if (e.type === 'order.pay') { const pay = { id: e.id, at: e.time, deviceId: e.deviceId, orderId: o.id, ...p }; o.payments.push(pay); s.shifts.get(p.shiftId)?.payments.push(pay); }
+    else if (e.type === 'receipt.print') o.prints++;
+  }
+  for (const e of links) if (e.type === 'order.move') { const o = s.orders.get(e.entityId); if (o) o.table = e.payload.table; }
+  for (const from of alias.keys()) { const o = s.orders.get(from), to = s.orders.get(s.resolve(from)); if (o && to) { to.merged.push(o.number); s.orders.delete(from); } }
+  for (const t of s.tickets) t.table = s.orders.get(t.orderId)?.table ?? null;
+  const open = new Map(), refs = new Map();
+  for (const o of s.orders.values()) {
+    Object.assign(o, totals(o.lines.filter(l => l.status !== 'void'), o.taxPct, [...o.disc.values()].reduce((a, d) => a + d.amount, 0)));
+    o.discountReason = [...o.disc.values()].map(d => d.reason).join(', ');
+    for (const l of o.lines) l.paidQty = Math.min(l.qty, o.payments.flatMap(p => p.items ?? []).reduce((a, i) => a + (i.id === l.id ? i.qty : 0), 0));
+    o.paid = o.payments.reduce((a, p) => a + p.amount, 0);
+    o.due = o.total - o.paid;
+    o.status = o.total > 0 && o.due <= 0 ? 'lunas' : o.paid > 0 ? 'sebagian' : o.total === 0 ? (o.payments.length || o.lines.length ? 'batal' : 'kosong') : 'belum bayar';
+    if (o.due < 0) s.issues.push({ id: 'over-' + o.id, kind: 'lebih', orderId: o.id, text: `Order ${o.number} lebih bayar ${rp(-o.due)}. Kembalikan ke pelanggan.` });
+    if (o.table && o.due > 0) open.set(o.table, [...(open.get(o.table) ?? []), o]);
+    for (const p of o.payments) if (p.method === 'edc' && !p.refund) {
+      const k = [p.terminal, p.ref.trim().toUpperCase(), new Date(p.at).toDateString()].join('|');
+      if (refs.has(k)) s.issues.push({ id: 'ref-' + p.id, kind: 'ganda', orderId: o.id, text: `Kode approval ${p.ref} dipakai dua kali di ${s.terminalName(p.terminal)}: order ${refs.get(k)} dan ${o.number}.` });
+      else refs.set(k, o.number);
+    }
+  }
+  for (const [t, os] of open) if (os.length > 1) s.issues.push({ id: 'meja-' + t, kind: 'meja', text: `Meja ${t} punya ${os.length} bill terbuka: ${os.map(o => o.number).join(', ')}.` });
+  s.openByTable = open;
+  return s;
+}
+
+/** Diskon mengurangi dasar pajak, dan tidak pernah melebihi subtotal. */
+function totals(lines, taxPct, ask = 0) {
+  const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
+  const discount = Math.min(ask, subtotal), tax = Math.round((subtotal - discount) * taxPct / 100);
+  return { subtotal, discount, tax, total: subtotal - discount + tax };
+}
+
+/** Harga satu bagian bill untuk items [{id, qty}]. Bagian terakhir menanggung sisa pembulatan. */
+function portion(o, items) {
+  const left = o.lines.filter(l => l.status !== 'void' && l.qty > l.paidQty), qty = new Map(items.map(i => [i.id, i.qty]));
+  if (left.every(l => qty.get(l.id) === l.qty - l.paidQty)) return Math.max(0, o.due);
+  const part = o.lines.reduce((a, l) => a + l.price * (qty.get(l.id) ?? 0), 0);
+  return Math.max(0, Math.min(o.due, o.subtotal ? Math.round(o.total * part / o.subtotal) : 0));
+}
+
+/** Membaca daftar menu dari teks: satu baris per menu, "Nama; harga; kategori; Dapur atau Bar". */
+function parseMenu(text) {
+  const items = [], errors = [];
+  String(text).split('\n').forEach((raw, i) => {
+    if (!raw.trim()) return;
+    const [name = '', price = '', cat = '', station = ''] = raw.split(/[;\t]/).map(x => x.trim()), n = Number(price.replace(/^rp/i, '').replace(/[.\s]/g, ''));
+    const st = STATIONS.find(s => s.toLowerCase() === (station || 'Dapur').toLowerCase());
+    const m = { id: newId(), name, price: price ? n : NaN, cat: cat || 'Lainnya', station: st, active: true };
+    if (isItem(m)) items.push(m); else errors.push(`Baris ${i + 1}: ${!name || name.length > 60 ? 'nama kosong atau terlalu panjang' : !isMoney(m.price) ? 'harga tidak valid' : !st ? 'bagian harus Dapur atau Bar' : 'kategori terlalu panjang'}`);
+  });
+  if (items.length > 500) errors.push('Maksimal 500 menu.');
+  return { items, errors };
+}
+
+function shiftReport(sh, state) {
+  const sum = f => sh.payments.filter(f).reduce((a, p) => a + p.amount, 0);
+  const moved = sh.moves.reduce((a, m) => a + (m.kind === 'masuk' ? m.amount : -m.amount), 0);
+  const rows = [{ key: 'cash', name: 'Tunai di laci', expected: sh.cash + moved + sum(p => p.method === 'tunai'), counted: sh.closed?.cash },
+    ...[...new Set([...(sh.closed ? Object.keys(sh.closed.terminals).filter(k => k !== 'qris') : state.terminals.map(t => t.id)), ...sh.payments.filter(p => p.method === 'edc').map(p => p.terminal)])].map(id => ({ id, name: state.terminalName(id) })).map(t => ({ key: t.id, name: t.name, expected: sum(p => p.method === 'edc' && p.terminal === t.id), counted: sh.closed?.terminals[t.id] })),
+    { key: 'qris', name: 'QRIS statis', expected: sum(p => p.method === 'qris_statis'), counted: sh.closed?.terminals.qris }];
+  return rows.map(r => ({ ...r, variance: sh.closed ? (r.counted ?? 0) - r.expected : null }));
+}
+
+/** Persetujuan supervisor selama satu shift. */
+const shiftApprovals = (sh, state) => state.approvals.filter(e => e.deviceId === sh.deviceId && e.time >= sh.openedAt && e.time <= (sh.closed?.at ?? Infinity));
+const APPROVAL_LABEL = { 'line.void': 'Batal item', 'order.discount': 'Diskon', 'order.refund': 'Pengembalian', 'cash.move': 'Kas' };
+
+// ---- Cetak ----
+const wrap = (t, w) => {
+  const out = []; let cur = '';
+  for (let word of String(t).split(/\s+/)) {
+    while (word.length > w) { if (cur) { out.push(cur); cur = ''; } out.push(word.slice(0, w)); word = word.slice(w); }
+    if (!cur) cur = word; else if (cur.length + 1 + word.length <= w) cur += ' ' + word; else { out.push(cur); cur = word; }
+  }
+  return cur ? [...out, cur] : out;
+};
+const pair = (a, b, w) => {
+  const left = wrap(a, w - b.length - 1); const last = left.pop() ?? '';
+  return [...left, last + ' '.repeat(Math.max(1, w - last.length - b.length)) + b];
+};
+const clock = t => new Date(t).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+/** Dokumen cetak: daftar {t, align, bold, big}. width 32 untuk kertas 58 mm, 48 untuk 80 mm. */
+function shiftDoc(sh, state, { width = 32 } = {}) {
+  const d = [], line = (t, x = {}) => d.push({ t, ...x }), hr = () => line('-'.repeat(width)), two = (a, b) => pair(a, b, width).forEach(t => line(t));
+  line('LAPORAN SHIFT', { align: 'center', bold: true, big: true }); wrap(state.store.name, width).forEach(t => line(t, { align: 'center' })); hr();
+  line(`Kasir: ${sh.staff ?? '-'}`.slice(0, width)); line(`Buka : ${clock(sh.openedAt)}`); if (sh.closed) line(`Tutup: ${clock(sh.closed.at)}`); hr();
+  two('Kas awal', rp(sh.cash)); for (const m of sh.moves) two(`Kas ${m.kind}: ${m.reason}`, rp(m.kind === 'keluar' ? -m.amount : m.amount)); hr();
+  for (const r of shiftReport(sh, state)) { wrap(r.name, width).forEach(t => line(t, { bold: true })); two('  Sistem', rp(r.expected)); if (r.variance !== null) { two('  Hitung', rp(r.counted ?? 0)); two('  Selisih', rp(r.variance)); } }
+  const as = shiftApprovals(sh, state);
+  if (as.length) { hr(); line('Persetujuan supervisor', { bold: true }); for (const e of as) wrap(`${APPROVAL_LABEL[e.type] ?? e.type}${e.payload.amount ? ' ' + rp(e.payload.amount) : ''}, ${e.payload.approvedBy}: ${e.payload.reason}`, width).forEach(t => line(t)); }
+  return d;
+}
+
+function receiptDoc(o, { width = 32, copy = 0, store = STORE } = {}) {
+  const d = [], line = (t, x = {}) => d.push({ t, ...x }), hr = () => line('-'.repeat(width));
+  wrap(store.name, width >> 1).forEach(t => line(t, { align: 'center', bold: true, big: true })); wrap(store.address, width).forEach(t => line(t, { align: 'center' }));
+  if (copy > 0) line(`*** SALINAN ${copy} ***`, { align: 'center', bold: true });
+  hr(); line(`No   : ${o.number}`); line(`Waktu: ${clock(o.openedAt)}`); line(o.table ? `Meja : ${o.table}` : 'Bawa pulang'); hr();
+  for (const l of o.lines) if (l.status !== 'void') { wrap(l.name, width).forEach(t => line(t)); pair(`  ${l.qty} x ${rp(l.price)}`, rp(l.qty * l.price), width).forEach(t => line(t)); }
+  hr(); pair('Subtotal', rp(o.subtotal), width).forEach(t => line(t)); if (o.discount) line(pair('Diskon', '-' + rp(o.discount), width)[0]); if (o.tax) line(pair(`Pajak ${o.taxPct}%`, rp(o.tax), width)[0]);
+  line(pair('TOTAL', rp(o.total), width)[0], { bold: true });
+  for (const p of o.payments) {
+    line(pair((p.refund ? 'Kembali ' : '') + METHODS[p.method], rp(p.method === 'tunai' ? p.received ?? p.amount : p.amount), width)[0]);
+    for (const i of p.items ?? []) { const l = o.lines.find(l => l.id === i.id); if (l) wrap(`  ${i.qty} x ${l.name}`, width).forEach(t => line(t)); }
+    if (p.ref) line(`  Ref ${p.ref}`);
+    if (p.received > p.amount) line(pair('Kembali', rp(p.received - p.amount), width)[0]);
+  }
+  if (o.due > 0) line(pair('SISA', rp(o.due), width)[0], { bold: true });
+  hr(); line('Terima kasih', { align: 'center' });
+  return d;
+}
+
+const moveDoc = (o, from, width = 32) => [{ t: 'PINDAH', align: 'center', bold: true, big: true }, { t: o.number }, { t: `${from ? 'Meja ' + from : 'Bawa pulang'} ke ${o.table ? 'Meja ' + o.table : 'Bawa pulang'}`.slice(0, width), bold: true }];
+
+function ticketDoc(t, { width = 32, late = false, cancel = '' } = {}) {
+  const d = [{ t: t.table ? `MEJA ${t.table}` : 'BAWA PULANG', align: 'center', bold: true, big: true }];
+  if (cancel) d.push({ t: '*** BATAL, JANGAN DIBUAT ***', align: 'center', bold: true });
+  if (late) d.push({ t: '*** TERLAMBAT, CEK DULU ***', align: 'center', bold: true });
+  d.push({ t: `${t.number}  ${clock(t.at)}` }, { t: '-'.repeat(width) });
+  for (const l of t.lines) { d.push({ t: `${l.qty} x ${l.name}`.slice(0, width), bold: true }); if (l.note) wrap('> ' + l.note, width - 2).forEach(x => d.push({ t: '  ' + x })); }
+  if (cancel) wrap('Alasan: ' + cancel, width).forEach(t => d.push({ t }));
+  return d;
+}
+
+// ===== web/db.js =====
+// Penyimpanan di perangkat. IndexedDB dengan cadangan memori (untuk uji atau bila diblokir browser).
+const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const done = tx => new Promise((ok, no) => { tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => no(tx.error ?? new Error('Transaksi penyimpanan dibatalkan')); });
+
+async function openDb(name) {
+  try {
+    if (!globalThis.indexedDB) return new MemoryDb();
+    const r = indexedDB.open(name, 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('events', { keyPath: 'id' }); r.result.createObjectStore('meta'); };
+    return new IdbDb(await req(r));
+  } catch { return new MemoryDb(); }
+}
+
+class IdbDb {
+  persistent = true;
+  constructor(db) { this.db = db; db.onversionchange = () => db.close(); }
+  tx(stores, mode) { return this.db.transaction(stores, mode, { durability: 'strict' }); }
+  all() { return req(this.tx(['events'], 'readonly').objectStore('events').getAll()); }
+  get(k) { return req(this.tx(['meta'], 'readonly').objectStore('meta').get(k)); }
+  async set(k, v) { const tx = this.tx(['meta'], 'readwrite'); tx.objectStore('meta').put(v, k); await done(tx); }
+  async put(events) { const tx = this.tx(['events'], 'readwrite'); for (const e of events) tx.objectStore('events').put(e); await done(tx); }
+  /** Semua event satu aksi tersimpan utuh atau tidak sama sekali. build(seq) menerima nomor urut awal. */
+  async commit(build) {
+    const tx = this.tx(['events', 'meta'], 'readwrite'), end = done(tx);
+    const seq = (await req(tx.objectStore('meta').get('seq'))) ?? 0;
+    const events = build(seq + 1);
+    for (const e of events) tx.objectStore('events').add(e);
+    tx.objectStore('meta').put(seq + events.length, 'seq');
+    await end;
+    return events;
+  }
+}
+
+class MemoryDb {
+  persistent = false;
+  events = new Map(); meta = new Map();
+  async all() { return [...this.events.values()].map(e => structuredClone(e)); }
+  async get(k) { return this.meta.get(k); }
+  async set(k, v) { this.meta.set(k, structuredClone(v)); }
+  async put(es) { for (const e of es) this.events.set(e.id, structuredClone(e)); }
+  async commit(build) {
+    const seq = this.meta.get('seq') ?? 0, es = build(seq + 1);
+    await this.put(es); this.meta.set('seq', seq + es.length); return es;
+  }
+}
+
+// ===== web/sync.js =====
+// Antrean kirim dan sinkronisasi. Event tidak pernah dihapus dari perangkat:
+// gseq (nomor dari server) menandai bahwa server toko sudah menyimpannya.
+
+
+class Unauthorized extends Error {}
+const BATCH = 100;
+
+class Sync {
+  events = new Map(); link = 'menghubungkan'; fails = 0; remote = {}; staff = []; canRestore = true; unpaired = false;
+  #running = null; #again = false; #timer = null; #stopped = true; #commits = Promise.resolve();
+
+  /** api(path, body) mengembalikan JSON, atau melempar bila server tidak terjangkau. */
+  constructor({ db, api, deviceId, onChange = () => {}, now = Date.now, interval = 1500 }) { Object.assign(this, { db, api, deviceId, onChange, now, interval }); }
+
+  async load() {
+    for (const e of await this.db.all()) this.events.set(e.id, e);
+    this.cursor = (await this.db.get('cursor')) ?? 0;
+    this.serverId = await this.db.get('serverId');
+    this.staff = (await this.db.get('staff')) ?? [];
+  }
+  start() { this.#stopped = false; this.kick(); }
+  stop() { this.#stopped = true; clearTimeout(this.#timer); }
+
+  list() { return [...this.events.values()].sort((a, b) => (a.gseq ?? Infinity) - (b.gseq ?? Infinity) || a.time - b.time || a.seq - b.seq); }
+  pending() { return [...this.events.values()].filter(e => e.gseq == null && !e.rejected && (this.canRestore || e.deviceId === this.deviceId)).sort((a, b) => a.time - b.time || a.seq - b.seq); }
+  rejected() { return [...this.events.values()].filter(e => e.rejected); }
+
+  /** drafts: [{type, entityId, payload}] atau fungsi (seqAwal) => drafts. Selesai setelah tersimpan di perangkat. */
+  commit(drafts) {
+    const run = this.#commits.then(async () => {
+      const time = this.now();
+      const evs = await this.db.commit(seq => (typeof drafts === 'function' ? drafts(seq) : drafts)
+        .map((d, i) => ({ id: newId(), deviceId: this.deviceId, seq: seq + i, time, gseq: null, ...d })));
+      for (const e of evs) this.events.set(e.id, e);
+      this.onChange(); this.kick();
+      return evs;
+    });
+    this.#commits = run.catch(() => {});
+    return run;
+  }
+
+  kick() { if (this.#stopped) return; clearTimeout(this.#timer); if (this.#running) this.#again = true; else this.#loop(); }
+  async #loop() {
+    this.#again = false;
+    this.#running = this.cycle(); await this.#running; this.#running = null;
+    if (this.#stopped) return;
+    if (this.#again && this.fails === 0) return this.#loop();
+    // Gagal pertama diulang cepat, sesudahnya makin jarang sampai 15 detik.
+    const wait = this.fails === 0 ? this.interval : this.fails < 3 ? 700 : Math.min(15000, 1000 * 2 ** (this.fails - 2));
+    this.#timer = setTimeout(() => this.kick(), wait);
+  }
+
+  /** Satu putaran: kirim semua antrean, lalu ambil perubahan. Mengembalikan true bila berhasil. */
+  async cycle() {
+    try {
+      let changed = false;
+      const ping = await this.api('ping');
+      changed = await this.#checkServer(ping.serverId);
+      for (let q; (q = this.pending().slice(0, BATCH)).length;) {
+        this.#link('menyinkron');
+        const { serverId, results } = await this.api('push', { events: q.map(({ gseq, rejected, ...e }) => e) });
+        if (await this.#checkServer(serverId)) { changed = true; continue; }
+        const got = new Map(results.map(r => [r.id, r]));
+        const upd = q.filter(e => got.has(e.id)).map(e => { const r = got.get(e.id); return r.status === 'rejected' ? { ...e, rejected: r.reason } : { ...e, gseq: r.gseq }; });
+        if (!upd.length) throw new Error('Server tidak mengonfirmasi satu pun data');
+        await this.#save(upd); changed = true;
+      }
+      for (let more = true; more;) {
+        const r = await this.api(`pull?since=${this.cursor}`);
+        if (await this.#checkServer(r.serverId)) { changed = true; continue; }
+        const fresh = r.events.filter(e => this.events.get(e.id)?.gseq !== e.gseq);
+        if (fresh.length) { await this.#save(fresh); changed = true; }
+        if (r.next !== this.cursor) { await this.db.set('cursor', r.next); this.cursor = r.next; }
+        more = r.more;
+      }
+      this.remote = { internet: ping.internet, cloudPending: ping.cloudPending, printers: ping.printers, skew: ping.now ? this.now() - ping.now : 0 };
+      if (ping.staff && JSON.stringify(ping.staff) !== JSON.stringify(this.staff)) { await this.db.set('staff', ping.staff); this.staff = ping.staff; }
+      this.fails = 0; this.unpaired = false; this.#link('online', true, changed);
+      return true;
+    } catch (err) {
+      this.lastError = err;
+      if (err instanceof Unauthorized) this.unpaired = true;
+      this.fails++; this.#link(this.fails >= 3 ? 'offline' : 'tidak stabil', true, false);
+      return false;
+    }
+  }
+  #link(v, force) { if (this.link !== v || force) { this.link = v; this.onChange(); } }
+  async #save(es) { await this.db.put(es); for (const e of es) this.events.set(e.id, e); }
+
+  // Server toko diganti atau datanya hilang: kirim ulang semua yang diketahui perangkat ini.
+  async #checkServer(id) {
+    if (id === this.serverId) return false;
+    if (this.serverId) {
+      await this.#save([...this.events.values()].filter(e => !e.rejected).map(e => ({ ...e, gseq: null })));
+      await this.db.set('cursor', 0); this.cursor = 0;
+    }
+    await this.db.set('serverId', id); this.serverId = id;
+    return true;
+  }
+}
+
+// ===== web/app.js =====
+// Tampilan kasir, pelayan, dan dapur. Dipakai PWA dan halaman demo.
+
+
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const hm = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+const money = v => Number(String(v ?? '').replace(/\D/g, ''));
+const VIEWS = { jual: 'Jual', order: 'Order', dapur: 'Dapur', shift: 'Shift', atur: 'Atur' };
+const ROLES = { kasir: ['jual', 'order', 'dapur', 'shift', 'atur'], pelayan: ['jual', 'order', 'dapur'], dapur: ['dapur'] };
+const NEXT = { queued: 'Mulai masak', cooking: 'Tandai siap', ready: 'Antar' };
+
+/** ctx: { db, sync, api, device, saveDevice(d), pair(code,name), canPrint, warn } */
+async function mount(root, ctx) {
+  const { sync, db } = ctx;
+  const ui = { view: ROLES[ctx.device.role][0], cat: '', cart: [], table: null, orderId: null, sheet: false, station: 'Semua', dialog: null, ...((await db.get('ui')) ?? {}) };
+  ui.dialog = null; ui.sheet = false;
+  let state = fold(sync.list()), busy = false, pressed = false, toastTimer, dirty = true, wrong = 0, lockedUntil = 0, unlocked = null;
+  root.className = 'app';
+  root.innerHTML = '<header class="top" data-r="top"></header><nav data-r="nav"></nav><main data-r="main" data-s></main><aside data-r="side"></aside><div data-r="dlg"></div><p class="toast" role="status" hidden></p>';
+  const R = Object.fromEntries([...root.querySelectorAll('[data-r]')].map(e => [e.dataset.r, e]));
+  const toastEl = root.querySelector('.toast');
+
+  const saveUi = () => db.set('ui', { view: ui.view, cat: ui.cat, cart: ui.cart, table: ui.table, orderId: ui.orderId, station: ui.station }).catch(() => {});
+  const myShift = () => [...state.shifts.values()].filter(s => s.deviceId === ctx.device.id && !s.closed).at(-1);
+  const order = () => state.orders.get(ui.orderId);
+  function toast(t, bad) { toastEl.textContent = t; toastEl.className = 'toast' + (bad ? ' bad' : ''); toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, bad ? 6000 : 3000); }
+
+  // ---- Gambar ulang ----
+  function put(el, html) {
+    if (el._h === html) return;
+    const id = el.contains(document.activeElement) ? document.activeElement.id : '';
+    const tops = [...el.querySelectorAll('[data-s]')].map(x => x.scrollTop);
+    el.innerHTML = el._h = html;
+    el.querySelectorAll('[data-s]').forEach((x, i) => { x.scrollTop = tops[i] ?? 0; });
+    if (id) root.querySelector('#' + CSS.escape(id))?.focus();
+  }
+  function render() {
+    // Jangan mengganti tombol yang sedang ditekan, supaya ketukan tidak hilang saat data masuk.
+    if (pressed) return;
+    if (dirty) { state = fold(sync.list()); dirty = false; refresh(); }
+    put(R.top, topBar()); put(R.nav, nav()); put(R.main, { jual: menuView, order: ordersView, dapur: kitchenView, shift: shiftView, atur: settingsView }[ui.view]());
+    const side = ui.view === 'jual' ? cartView() : ui.view === 'order' ? orderView() : '';
+    put(R.side, side); R.side.hidden = !side; R.side.className = ui.sheet ? 'open' : '';
+    put(R.dlg, ui.dialog ? `<div class="veil" data-a="close"></div><section class="dialog" role="dialog" aria-modal="true" data-s>${dialogs[ui.dialog.type]()}</section>` : '');
+    root.dataset.view = ui.view;
+  }
+  // Keranjang mengikuti menu terbaru, dan order terpilih mengikuti gabung bill.
+  function refresh() {
+    ui.orderId = ui.orderId && state.resolve(ui.orderId);
+    for (const c of ui.cart) { const m = state.menu.find(x => x.id === c.menu); if (m) Object.assign(c, { name: m.name, price: m.price, station: m.station }); }
+    const n = ui.cart.length; ui.cart = ui.cart.filter(c => state.menu.some(x => x.id === c.menu && x.active));
+    if (ui.cart.length < n) toast('Menu yang sudah tidak dijual dihapus dari keranjang.', true);
+    if (ui.table && !state.tables.includes(ui.table)) ui.table = null;
+  }
+  const change = () => { dirty = true; render(); };
+  sync.onChange = change;
+
+  function topBar() {
+    const n = sync.pending().length, r = sync.remote;
+    const s = sync.unpaired ? ['bad', 'Perangkat belum terdaftar', 'Ketuk untuk memasang ulang']
+      : sync.link === 'offline' ? ['bad', 'Mode offline', `${n} data aman di perangkat ini`]
+      : sync.link === 'tidak stabil' ? ['warn', 'Koneksi tidak stabil', `${n} data menunggu`]
+      : sync.link === 'menghubungkan' ? ['warn', 'Menghubungkan', `${n} data menunggu`]
+      : n ? ['warn', 'Mengirim', `${n} data`]
+      : r.internet === false ? ['warn', 'Internet mati', `Toko tetap terhubung, ${r.cloudPending} data menunggu cloud`]
+      : ['ok', 'Tersambung', r.internet ? 'Semua data terkirim' : 'Server toko'];
+    return `<div class="who"><b>${esc(state.store.name)}</b><span>${esc(ctx.device.name)} (${esc(ctx.device.code)})</span></div><button class="net ${s[0]}" data-a="net"><b>${s[1]}</b><span>${s[2]}</span></button>`;
+  }
+  function nav() {
+    const active = state.tickets.reduce((a, t) => a + t.lines.filter(l => l.status === 'queued' || l.status === 'cooking').length, 0);
+    const vs = ROLES[ctx.device.role]; if (vs.length < 2) return '';
+    return vs.map(v => `<button data-a="view:${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${VIEWS[v]}${v === 'dapur' && active ? `<i>${active}</i>` : ''}${v === 'shift' && state.issues.length ? `<i class="red">${state.issues.length}</i>` : ''}</button>`).join('');
+  }
+
+  // ---- Jual ----
+  const inCart = id => ui.cart.filter(c => c.menu === id).reduce((a, c) => a + c.qty, 0);
+  function menuView() {
+    if (ctx.device.role === 'kasir' && !myShift()) return openShiftForm();
+    const n = ui.cart.reduce((a, c) => a + c.qty, 0);
+    const menu = state.menu.filter(m => m.active), cats = [...new Set(menu.map(m => m.cat))], cat = cats.includes(ui.cat) ? ui.cat : cats[0];
+    if (!menu.length) return '<p class="empty">Belum ada menu yang dijual. Tambahkan di Atur.</p>';
+    return `<div class="tabs">${cats.map(c => `<button data-a="cat:${esc(c)}" aria-pressed="${cat === c}">${esc(c)}</button>`).join('')}</div>
+      <div class="menu">${menu.filter(m => m.cat === cat).map(m => `<button class="c${cats.indexOf(m.cat) % 4}" data-a="add:${esc(m.id)}"><b>${esc(m.name)}</b><span>${rp(m.price)}</span>${inCart(m.id) ? `<i>${inCart(m.id)}</i>` : ''}</button>`).join('')}</div>
+      ${n ? `<button class="bar go" data-a="sheet"><span>${n} item</span><b>${rp(totals(ui.cart, state.store.taxPct).total)}</b></button>` : ''}`;
+  }
+  const pinField = '<label for="pin">PIN</label><input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" required>';
+  const openShiftForm = () => `<form class="card narrow" data-f="openShift"><h2>Buka shift</h2><p>Hitung uang di laci sebelum mulai berjualan.</p>${sync.staff.length ? `<label for="st">Kasir</label><select id="st" name="staff">${sync.staff.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select>${pinField}` : '<p class="alert">Belum ada karyawan. Tambahkan di layar server toko, menu Atur karyawan.</p>'}<label for="kas">Kas awal</label><input id="kas" name="cash" inputmode="numeric" value="200.000" data-money><button class="go" ${sync.staff.length ? '' : 'disabled'}>Buka shift</button></form>`;
+  function cartView() {
+    if (ctx.device.role === 'kasir' && !myShift()) return '';
+    const t = totals(ui.cart, state.store.taxPct), ex = ui.table && state.openByTable.get(ui.table)?.[0];
+    const rows = ui.cart.map((c, i) => `<li><button class="name" data-a="note:${i}"><b>${esc(c.name)}</b><span>${c.note ? esc(c.note) : 'Tambah catatan'}</span></button><div class="qty"><button data-a="dec:${i}" aria-label="Kurangi ${esc(c.name)}">−</button><b>${c.qty}</b><button data-a="inc:${i}" aria-label="Tambah ${esc(c.name)}">+</button></div><span class="num">${rp(c.price * c.qty)}</span></li>`).join('');
+    return `<div class="head"><button class="table" data-a="table">${ui.table ? 'Meja ' + esc(ui.table) : 'Bawa pulang'}<span>Ganti</span></button><button class="x" data-a="sheet" aria-label="Tutup">×</button></div>
+      ${ex ? `<p class="hint">Ditambahkan ke bill ${esc(ex.number)}, sisa ${rp(ex.due)}.</p>` : ''}
+      <ul class="lines" data-s>${rows || '<li class="empty">Ketuk menu untuk menambah pesanan.</li>'}</ul>
+      <dl><dt>Subtotal</dt><dd>${rp(t.subtotal)}</dd><dt>Pajak ${state.store.taxPct}%</dt><dd>${rp(t.tax)}</dd><dt class="tot">Total</dt><dd class="tot">${rp(t.total)}</dd></dl>
+      <div class="acts"><button data-a="send" class="${ctx.device.role === 'kasir' ? '' : 'go'}" ${ui.cart.length ? '' : 'disabled'}>Kirim ke dapur</button>${ctx.device.role === 'kasir' ? `<button class="go" data-a="sendPay" ${ui.cart.length ? '' : 'disabled'}>Bayar</button>` : ''}</div>`;
+  }
+
+  // ---- Order ----
+  function ordersView() {
+    const all = [...state.orders.values()].filter(o => o.status !== 'kosong').sort((a, b) => b.openedAt - a.openedAt);
+    const open = all.filter(o => o.due > 0), paid = all.filter(o => o.due <= 0).slice(0, 50);
+    const row = o => `<button class="ord" data-a="open:${esc(o.id)}" ${o.id === ui.orderId ? 'aria-current="true"' : ''}><b>${o.table ? 'Meja ' + esc(o.table) : 'Bawa pulang'}</b><span>${esc(o.number)}, ${hm(o.openedAt)}</span><b class="num">${rp(o.due > 0 ? o.due : o.total)}</b><span class="st ${o.due > 0 ? 'warn' : 'ok'}">${o.status}</span></button>`;
+    return `<h2>Belum lunas</h2>${open.map(row).join('') || '<p class="empty">Semua order sudah lunas.</p>'}${paid.length ? `<h2>Selesai</h2>${paid.map(row).join('')}` : ''}`;
+  }
+  // Sebelum dimasak dan belum dibayar, item boleh dibatalkan tanpa supervisor.
+  const free = (o, l) => l.status === 'queued' && o.paid === 0;
+  function orderView() {
+    const o = order(); if (!o) return '';
+    return `<div class="head"><h2>${o.table ? 'Meja ' + esc(o.table) : 'Bawa pulang'}</h2><button class="x" data-a="closeOrder" aria-label="Tutup">×</button></div><p class="hint">${esc([o.number, ...o.merged].join(' + '))}, ${hm(o.openedAt)}</p>
+      <ul class="lines" data-s>${o.lines.map(l => `<li class="${l.status === 'void' ? 'void' : ''}"><div class="name"><b>${l.qty} × ${esc(l.name)}</b><span>${STATUS_LABEL[l.status]}${l.paidQty ? `, ${l.paidQty} sudah dibayar` : ''}${l.note ? ', ' + esc(l.note) : ''}${l.voidReason ? ', ' + esc(l.voidReason) : ''}</span></div>${l.status !== 'void' && (free(o, l) || ctx.device.role === 'kasir') ? `<button class="link" data-a="void:${esc(l.id)}">Batalkan</button>` : ''}<span class="num">${rp(l.price * l.qty)}</span></li>`).join('')}</ul>
+      <dl><dt>Subtotal</dt><dd>${rp(o.subtotal)}</dd>${o.discount ? `<dt>Diskon, ${esc(o.discountReason)}</dt><dd>−${rp(o.discount)}</dd>` : ''}<dt>Pajak ${o.taxPct}%</dt><dd>${rp(o.tax)}</dd><dt class="tot">Total</dt><dd class="tot">${rp(o.total)}</dd>${o.payments.map(p => `<dt>${p.refund ? 'Dikembalikan, ' : ''}${METHODS[p.method]}${p.ref ? ' ' + esc(p.ref) : ''}</dt><dd>${rp(p.amount)}</dd>`).join('')}${o.due ? `<dt class="tot">${o.due > 0 ? 'Sisa' : 'Lebih bayar'}</dt><dd class="tot">${rp(Math.abs(o.due))}</dd>` : ''}</dl>
+      <div class="acts">${o.due > 0 && ctx.device.role !== 'dapur' ? '<button data-a="move">Pindah meja</button><button data-a="merge">Gabung bill</button>' : ''}<button data-a="print">${o.prints ? 'Cetak salinan' : o.due > 0 ? 'Cetak bill' : 'Cetak struk'}</button>${o.total > 0 && o.paid === 0 && ctx.device.role === 'kasir' ? '<button data-a="discount">Diskon</button>' : ''}${o.due < 0 && ctx.device.role === 'kasir' ? '<button class="go" data-a="refund">Kembalikan uang</button>' : ''}${o.due > 0 && ctx.device.role === 'kasir' ? '<button class="go" data-a="pay">Bayar</button>' : ''}</div>`;
+  }
+
+  // ---- Dapur ----
+  function kitchenView() {
+    const st = ['Semua', 'Dapur', 'Bar'], now = Date.now();
+    const show = l => ui.station === 'Semua' || l.station === ui.station;
+    const ts = state.tickets.filter(t => t.lines.some(l => show(l) && l.status !== 'served' && (l.status !== 'void' || now - l.voidedAt < 600000))).sort((a, b) => a.at - b.at);
+    return `<div class="tabs">${st.map(s => `<button data-a="station:${s}" aria-pressed="${ui.station === s}">${s}</button>`).join('')}</div>
+      <div class="tickets">${ts.map(t => { const m = Math.max(0, Math.floor((now - t.at) / 60000)); return `<article><header class="${m >= 15 ? 'late' : ''}"><b>${t.table ? 'Meja ' + esc(t.table) : 'Bawa pulang'}</b><span>${m} menit</span></header>${t.lines.filter(show).map(l => `<button class="k ${l.status}" data-a="step:${esc(l.id)}" ${NEXT[l.status] ? '' : 'disabled'}><b>${l.qty} × ${esc(l.name)}</b>${l.note ? `<em>${esc(l.note)}</em>` : ''}<span>${STATUS_LABEL[l.status]}${NEXT[l.status] ? `. ${NEXT[l.status]}` : ''}</span></button>`).join('')}<footer>${esc(t.number)}, ${hm(t.at)}</footer></article>`; }).join('') || '<p class="empty">Tidak ada pesanan yang menunggu.</p>'}</div>`;
+  }
+
+  // ---- Atur ----
+  function settingsView() {
+    if (!unlocked) return `<form class="card narrow" data-f="unlock"><h2>Atur toko</h2><p>Masukkan PIN supervisor untuk mengubah menu dan pengaturan.</p>${pinField}<button class="go">Buka</button></form>`;
+    const s = state.store, cats = [...new Set(state.menu.map(m => m.cat))];
+    return `<section class="card"><div class="head"><h2>Menu</h2><button data-a="lock">Kunci</button></div><div class="acts"><button class="go" data-a="item:">Tambah menu</button><button data-a="bulk">Tempel daftar menu</button></div>${cats.map(c => `<h2 class="sub">${esc(c)}</h2>${state.menu.filter(m => m.cat === c).map(m => `<button class="ord" data-a="item:${esc(m.id)}"><b>${esc(m.name)}</b><span>${esc(m.station)}${m.active ? '' : ', tidak tampil'}</span><b class="num">${rp(m.price)}</b></button>`).join('')}`).join('')}</section>
+      <form class="card" data-f="settings"><h2>Toko</h2><label for="s-n">Nama toko</label><input id="s-n" name="name" maxlength="40" value="${esc(s.name)}" required><label for="s-a">Alamat di struk</label><input id="s-a" name="address" maxlength="120" value="${esc(s.address)}"><label for="s-t">Pajak (%)</label><input id="s-t" name="tax" inputmode="decimal" value="${String(s.taxPct).replace('.', ',')}" required><p class="hint">Ditambahkan di atas harga menu. Isi 0 bila tanpa pajak. Order yang sudah dibuka tidak berubah.</p><label for="s-m">Meja, pisahkan dengan koma</label><textarea id="s-m" name="tables" rows="3">${esc(state.tables.join(', '))}</textarea><label for="s-e">Mesin EDC, satu per baris</label><textarea id="s-e" name="terminals" rows="3">${esc(state.terminals.map(t => t.name).join('\n'))}</textarea><button class="go">Simpan pengaturan</button></form>`;
+  }
+
+  // ---- Shift ----
+  function shiftView() {
+    const issues = state.issues.length ? `<section class="card issues"><h2>Perlu ditinjau</h2><ul>${state.issues.map(i => `<li>${esc(i.text)}${i.orderId ? ` <button class="link" data-a="open:${esc(i.orderId)}">Lihat order</button>` : ''}</li>`).join('')}</ul></section>` : '';
+    const s = myShift();
+    if (!s) {
+      const last = [...state.shifts.values()].filter(x => x.deviceId === ctx.device.id && x.closed).at(-1);
+      return issues + openShiftForm() + (last ? `<section class="card"><h2>${esc(last.closed.staff ?? last.staff ?? 'Shift terakhir')}, tutup ${hm(last.closed.at)}</h2>${report(last)}${approvals(last)}<div class="acts"><button data-a="printShift:${esc(last.id)}">Cetak laporan</button></div></section>` : '');
+    }
+    const sum = m => s.payments.filter(p => p.method === m).reduce((a, p) => a + p.amount, 0);
+    return `${issues}<section class="card"><h2>${esc(s.staff ?? 'Shift')}, sejak ${hm(s.openedAt)}</h2><p class="big">${rp(s.payments.reduce((a, p) => a + p.amount, 0))}</p><dl>${Object.keys(METHODS).map(m => `<dt>${METHODS[m]}</dt><dd>${rp(sum(m))}</dd>`).join('')}</dl>${s.moves.length ? `<h2>Kas masuk dan keluar</h2><dl>${s.moves.map(m => `<dt>${esc(m.reason)}</dt><dd>${m.kind === 'keluar' ? '−' : '+'}${rp(m.amount)}</dd>`).join('')}</dl>` : ''}<div class="acts"><button data-a="cash:masuk">Kas masuk</button><button data-a="cash:keluar">Kas keluar</button></div>${approvals(s)}</section>
+      <form class="card" data-f="closeShift"><h2>Tutup shift</h2>${[...state.orders.values()].some(o => o.due > 0) ? `<p class="alert">Masih ada ${[...state.orders.values()].filter(o => o.due > 0).length} order belum lunas.</p>` : ''}<p>Isi hasil hitung sebenarnya. Selisih tampil setelah shift ditutup.</p><label for="h-cash">Uang tunai di laci</label><input id="h-cash" name="cash" inputmode="numeric" required data-money>${state.terminals.map(t => `<label for="h-${t.id}">Total settlement ${esc(t.name)}</label><input id="h-${t.id}" name="${t.id}" inputmode="numeric" required data-money>`).join('')}<label for="h-qris">Total masuk QRIS statis</label><input id="h-qris" name="qris" inputmode="numeric" required data-money><button class="go">Tutup shift</button></form>`;
+  }
+  const approvals = s => { const as = shiftApprovals(s, state); return as.length ? `<h2 class="sub">Persetujuan supervisor</h2><ul class="lines">${as.map(e => `<li><div class="name"><b>${APPROVAL_LABEL[e.type] ?? esc(e.type)}${e.payload.kind ? ' ' + esc(e.payload.kind) : ''}</b><span>${hm(e.time)}, ${esc(e.payload.approvedBy)}: ${esc(e.payload.reason)}</span></div>${e.payload.amount ? `<span class="num">${rp(e.payload.amount)}</span>` : ''}</li>`).join('')}</ul>` : ''; };
+  const report = s => `<div class="scroll"><table><thead><tr><th>Metode<th>Sistem<th>Hitung<th>Selisih</tr></thead>${shiftReport(s, state).map(r => `<tr><td>${esc(r.name)}<td>${rp(r.expected)}<td>${rp(r.counted ?? 0)}<td class="${r.variance ? 'neg' : ''}">${r.variance ? (r.variance > 0 ? '+' : '−') + rp(Math.abs(r.variance)) : 'Cocok'}</tr>`).join('')}</table></div>`;
+
+  // ---- Dialog ----
+  const dialogs = {
+    merge: () => { const o = order(), os = [...state.orders.values()].filter(x => x.id !== o.id && x.due > 0); return `<h2>Gabungkan ${o.table ? 'Meja ' + esc(o.table) : esc(o.number)} ke</h2>${os.map(x => `<button class="ord" data-a="mergeTo:${esc(x.id)}"><b>${x.table ? 'Meja ' + esc(x.table) : 'Bawa pulang'}</b><span>${esc(x.number)}</span><b class="num">${rp(x.due)}</b></button>`).join('') || '<p class="empty">Tidak ada bill lain yang belum lunas.</p>'}<button data-a="close">Kembali</button>`; },
+    split: () => {
+      const o = order(), sel = ui.dialog.sel, items = Object.entries(sel).filter(([, q]) => q).map(([id, qty]) => ({ id, qty }));
+      return `<h2>Bayar per item</h2><ul class="lines">${o.lines.filter(l => l.status !== 'void' && l.qty > l.paidQty).map(l => `<li><div class="name"><b>${esc(l.name)}</b><span>${rp(l.price)}, sisa ${l.qty - l.paidQty}</span></div><div class="qty"><button data-a="pickItem:-1:${esc(l.id)}" aria-label="Kurangi ${esc(l.name)}">−</button><b>${sel[l.id] ?? 0}</b><button data-a="pickItem:1:${esc(l.id)}" aria-label="Tambah ${esc(l.name)}">+</button></div></li>`).join('')}</ul><p class="big">${rp(items.length ? portion(o, items) : 0)}</p><p class="hint">Sudah termasuk diskon dan pajak.</p><div class="acts"><button data-a="pay">Kembali</button><button class="go" data-a="payPart" ${items.length ? '' : 'disabled'}>Bayar bagian ini</button></div>`;
+    },
+    item: () => { const m = ui.dialog.item; return `<form data-f="item"><h2>${m.id ? 'Ubah menu' : 'Tambah menu'}</h2><label for="i-n">Nama</label><input id="i-n" name="name" maxlength="60" value="${esc(m.name)}" autocomplete="off" required><label for="i-p">Harga</label><input id="i-p" name="price" inputmode="numeric" value="${m.price != null ? rp(m.price).slice(2) : ''}" data-money required><label for="i-c">Kategori</label><input id="i-c" name="cat" maxlength="30" value="${esc(m.cat)}" list="cats" autocomplete="off" required><datalist id="cats">${[...new Set(state.menu.map(x => x.cat))].map(c => `<option value="${esc(c)}">`).join('')}</datalist><label for="i-s">Disiapkan di</label><select id="i-s" name="station">${STATIONS.map(s => `<option ${s === m.station ? 'selected' : ''}>${s}</option>`).join('')}</select><label class="check"><input type="checkbox" id="i-a" name="active" ${m.active === false ? '' : 'checked'}> Tampil di kasir</label><p class="hint">Hilangkan centang bila habis atau tidak dijual lagi.</p><div class="acts"><button type="button" data-a="close">Kembali</button><button class="go">Simpan</button></div></form>`; },
+    bulk: () => `<form data-f="bulk"><h2>Ganti seluruh menu</h2><p>Satu baris per menu: nama; harga; kategori; Dapur atau Bar. Daftar lama diganti seluruhnya. Order lama tidak berubah.</p><label for="bk">Daftar menu</label><textarea id="bk" name="text" rows="10" required placeholder="Es kopi susu; 22.000; Kopi; Bar">${esc(state.menu.map(m => `${m.name}; ${rp(m.price).slice(2)}; ${m.cat}; ${m.station}`).join('\n'))}</textarea><div class="acts"><button type="button" data-a="close">Kembali</button><button class="go">Ganti menu</button></div></form>`,
+    table: () => `<h2>${ui.dialog.move ? 'Pindah ke meja' : 'Pilih meja'}</h2><div class="grid">${state.tables.map(t => { const o = state.openByTable.get(t)?.[0]; return `<button data-a="${ui.dialog.move ? 'moveTo' : 'setTable'}:${esc(t)}" class="${o ? 'used' : ''}"><b>${esc(t)}</b><span>${o ? rp(o.due) : 'Kosong'}</span></button>`; }).join('')}</div><button data-a="${ui.dialog.move ? 'moveTo' : 'setTable'}:">Bawa pulang</button>`,
+    note: () => `<form data-f="note"><h2>${esc(ui.cart[ui.dialog.i]?.name)}</h2><label for="nt">Catatan untuk dapur</label><input id="nt" name="note" maxlength="100" value="${esc(ui.cart[ui.dialog.i]?.note)}" autocomplete="off" placeholder="Contoh: tidak pedas"><button class="go">Simpan</button></form>`,
+    net: () => { const p = sync.remote.printers ?? {}; const rej = sync.rejected(); return `<h2>Status koneksi</h2><dl><dt>Server toko</dt><dd>${sync.link}</dd><dt>Internet</dt><dd>${sync.link !== 'online' || sync.remote.internet == null ? 'belum diketahui' : sync.remote.internet ? 'terhubung' : 'terputus'}</dd><dt>Belum terkirim dari sini</dt><dd>${sync.pending().length}</dd><dt>Menunggu cloud</dt><dd>${sync.remote.cloudPending ?? '-'}</dd><dt>Tersimpan di perangkat</dt><dd>${sync.events.size}</dd></dl>${Object.entries(p).map(([k, v]) => `<p class="alert">Printer ${esc(k)}: ${v.antre} menunggu. ${esc(v.error)}</p>`).join('')}${rej.length ? `<p class="alert">${rej.length} data ditolak server: ${esc(rej[0].rejected)}</p>` : ''}${Math.abs(sync.remote.skew ?? 0) > 120000 ? '<p class="alert">Jam perangkat ini berbeda lebih dari 2 menit dari server toko. Perbaiki di pengaturan perangkat.</p>' : ''}${db.persistent ? '' : '<p class="alert">Penyimpanan browser tidak tersedia. Data hilang bila aplikasi ditutup.</p>'}${ctx.warn ? `<p class="alert">${esc(ctx.warn)}</p>` : ''}<div class="acts"><button data-a="retry">Coba sambungkan</button><button data-a="close">Tutup</button></div>`; },
+    pair: () => `<form data-f="pair"><h2>Pasang ulang perangkat</h2><p>Lihat kode 6 angka di layar server toko. Data di perangkat ini tetap ada dan akan dikirim.</p><label for="kd">Kode</label><input id="kd" name="code" inputmode="numeric" maxlength="6" autocomplete="off" required><button class="go">Pasang</button></form>`,
+    approve: () => `<form data-f="approve"><h2>${esc(ui.dialog.title)}</h2>${ui.dialog.fields?.() ?? ''}<label for="why">Alasan</label><input id="why" name="reason" maxlength="100" autocomplete="off" required><p class="hint">Masukkan PIN supervisor.</p>${pinField}<div class="acts"><button type="button" data-a="close">Kembali</button><button class="go">Setujui</button></div></form>`,
+    done: () => { const o = order(), p = ui.dialog.pay; return `<h2>${o.due > 0 ? 'Pembayaran sebagian' : 'Lunas'}</h2><p class="big">${p.received > p.amount ? 'Kembali ' + rp(p.received - p.amount) : rp(p.amount)}</p><p>${esc(o.number)}, ${METHODS[p.method]}${o.due > 0 ? `. Sisa ${rp(o.due)}` : ''}</p>${ui.dialog.print ? `<p class="${ui.dialog.print.bad ? 'alert' : 'hint'}">${esc(ui.dialog.print.text)}</p>` : ''}<div class="acts">${o.due > 0 ? '<button class="go" data-a="pay">Bayar sisanya</button>' : ''}<button data-a="show">Lihat struk</button><button class="${o.due > 0 ? '' : 'go'}" data-a="fresh">Order baru</button></div>`; },
+    receipt: () => `<h2>Struk</h2><pre class="paper">${ui.dialog.doc.map(l => `<span class="${l.align ?? ''} ${l.bold ? 'b' : ''}">${esc(l.t) || ' '}</span>`).join('')}</pre><div class="acts">${ctx.canPrint ? '<button data-a="airprint">Cetak dari perangkat</button>' : ''}<button data-a="print">Kirim ke printer</button><button data-a="close">Tutup</button></div>`,
+    pay: () => {
+      const o = order(), d = ui.dialog, m = d.method;
+      const due = d.items ? portion(o, d.items) : o.due;
+      if (m === 'edc' && !state.terminals.length) return '<h2>Belum ada mesin EDC</h2><p>Tambahkan di Atur, atau pakai metode lain.</p><button data-a="method:tunai">Kembali</button>';
+      const quick = [...new Set([due, ...[10000, 50000, 100000].map(k => Math.ceil(due / k) * k)])].slice(0, 4);
+      return `<form data-f="pay"><h2>${d.items ? 'Bayar bagian' : 'Bayar'} ${esc(o.number)}</h2><p class="big">${rp(due)}</p>${!d.items && o.lines.reduce((a, l) => a + (l.status === 'void' ? 0 : l.qty - l.paidQty), 0) > 1 ? '<button type="button" data-a="split">Bayar per item</button>' : ''}<div class="tabs">${Object.entries(METHODS).map(([k, v]) => `<button type="button" data-a="method:${k}" aria-pressed="${m === k}">${v}</button>`).join('')}</div>
+      ${m === 'tunai' ? `<label for="amt">Uang diterima</label><input id="amt" name="amount" inputmode="numeric" value="${rp(o.due).slice(2)}" data-money required><div class="quick">${quick.map(q => `<button type="button" data-a="fill:${q}">${q === due ? 'Uang pas' : rp(q)}</button>`).join('')}</div>`
+        : m === 'edc' ? `<label for="amt">Nominal di mesin EDC</label><input id="amt" name="amount" inputmode="numeric" value="${rp(o.due).slice(2)}" data-money required><label for="term">Mesin</label><select id="term" name="terminal">${state.terminals.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select><label for="ref">Kode approval</label><input id="ref" name="ref" maxlength="40" autocomplete="off" autocapitalize="characters" required><p class="hint">Ada di struk EDC. Jangan menulis nomor kartu.</p>`
+        : `<label for="amt">Nominal yang masuk</label><input id="amt" name="amount" inputmode="numeric" value="${rp(o.due).slice(2)}" data-money required><label for="ref">Nomor referensi, bila ada</label><input id="ref" name="ref" maxlength="40" autocomplete="off"><label class="check"><input type="checkbox" id="seen" required> Dana terlihat masuk di soundbox atau aplikasi merchant</label><p class="hint">Tangkapan layar pelanggan bukan bukti bayar.</p>`}
+      <button class="go">Simpan pembayaran</button></form>`;
+    },
+  };
+
+  // ---- Aksi ----
+  async function send() {
+    if (!ui.cart.length) return;
+    const ex = ui.table && state.openByTable.get(ui.table)?.[0], id = ex?.id ?? newId();
+    const lines = ui.cart.map(({ menu, ...c }) => ({ ...c, id: newId() }));
+    await sync.commit(seq => [...(ex ? [] : [{ type: 'order.open', entityId: id, payload: { number: `${ctx.device.code}-${String(seq).padStart(4, '0')}`, table: ui.table, taxPct: state.store.taxPct } }]), { type: 'kitchen.send', entityId: id, payload: { lines } }]);
+    ui.cart = []; ui.table = null; ui.orderId = id; ui.sheet = false; saveUi();
+  }
+  /** Mengirim struk ke server toko. ID tetap sama sampai server menerimanya, jadi ulangan tidak mencetak ganda. */
+  async function print(drawer) {
+    const o = order();
+    try {
+      await ctx.api('print', { id: `struk-${o.id}-${ctx.device.id}-${o.prints}-${o.payments.length}`, printer: 'struk', title: `Struk ${o.number}`, doc: receiptDoc(o, { copy: o.prints, store: state.store }), drawer });
+      await sync.commit([{ type: 'receipt.print', entityId: o.id, payload: {} }]);
+      return { text: 'Struk dikirim ke printer.' };
+    } catch { return { bad: true, text: 'Server toko tidak terjangkau, struk belum tercetak. Pembayaran sudah tersimpan.' }; }
+  }
+  /** Mengembalikan karyawan pemilik PIN. Lima kali salah mengunci 60 detik. */
+  async function checkPin(pin, who) {
+    if (Date.now() < lockedUntil) throw new Error('Terlalu banyak PIN salah. Tunggu 1 menit.');
+    for (const s of who) if (await pinHash(String(pin), s.salt) === s.hash) { wrong = 0; return s; }
+    if (++wrong >= 5) { wrong = 0; lockedUntil = Date.now() + 60000; }
+    throw new Error('PIN salah.');
+  }
+  const ask = (title, then, fields) => { ui.dialog = { type: 'approve', title, then, fields }; };
+  const amountField = (label, v) => `<label for="amt">${label}</label><input id="amt" name="amount" inputmode="numeric" value="${v ? rp(v).slice(2) : ''}" data-money required>`;
+  const needShift = () => { if (myShift()) return true; toast('Buka shift dulu.', true); return false; };
+  const A = {
+    view: v => { ui.view = v; if (v !== 'atur') unlocked = null; ui.sheet = false; saveUi(); }, cat: c => { ui.cat = c; }, station: s => { ui.station = s; saveUi(); },
+    add: id => { const m = state.menu.find(x => x.id === id), c = ui.cart.find(x => x.menu === id && !x.note); if (c) c.qty++; else ui.cart.push({ menu: id, name: m.name, price: m.price, station: m.station, qty: 1, note: '' }); saveUi(); },
+    inc: i => { ui.cart[i].qty++; saveUi(); }, dec: i => { if (--ui.cart[i].qty < 1) ui.cart.splice(i, 1); if (!ui.cart.length) ui.sheet = false; saveUi(); },
+    note: i => { ui.dialog = { type: 'note', i: +i }; }, table: () => { ui.dialog = { type: 'table' }; }, setTable: t => { ui.table = t || null; ui.dialog = null; saveUi(); },
+    sheet: () => { ui.sheet = !ui.sheet; }, close: () => { ui.dialog = null; },
+    send: async () => { await send(); toast('Pesanan dikirim ke dapur.'); },
+    sendPay: async () => { if (!needShift()) return; await send(); ui.dialog = { type: 'pay', method: 'tunai' }; },
+    open: id => { ui.orderId = id; ui.view = 'order'; ui.sheet = true; saveUi(); }, closeOrder: () => { ui.orderId = null; ui.sheet = false; },
+    pay: () => { if (needShift() && order()?.due > 0) ui.dialog = { type: 'pay', method: 'tunai' }; }, method: m => { ui.dialog.method = m; },
+    move: () => { ui.dialog = { type: 'table', move: true }; },
+    moveTo: async t => { const o = order(); if ((t || null) !== o.table) await sync.commit([{ type: 'order.move', entityId: o.id, payload: { table: t || null } }]); ui.dialog = null; toast('Meja dipindah.'); },
+    merge: () => { ui.dialog = { type: 'merge' }; },
+    mergeTo: async id => { const o = order(), to = state.orders.get(id); if (!to || o.taxPct !== to.taxPct) throw new Error('Bill dengan pajak berbeda tidak bisa digabung.'); await sync.commit([{ type: 'order.merge', entityId: o.id, payload: { into: id } }]); ui.orderId = id; ui.dialog = null; saveUi(); toast('Bill digabung.'); },
+    split: () => { ui.dialog = { type: 'split', sel: {} }; },
+    pickItem: a => { const [d, ...r] = a.split(':'), id = r.join(':'), l = order().lines.find(x => x.id === id), s = ui.dialog.sel; s[id] = Math.max(0, Math.min(l.qty - l.paidQty, (s[id] ?? 0) + Number(d))); },
+    payPart: () => { ui.dialog = { type: 'pay', method: 'tunai', items: Object.entries(ui.dialog.sel).filter(([, q]) => q).map(([id, qty]) => ({ id, qty })) }; },
+    item: id => { ui.dialog = { type: 'item', item: state.menu.find(m => m.id === id) ?? { name: '', cat: state.menu[0]?.cat ?? '', station: 'Dapur' } }; },
+    bulk: () => { ui.dialog = { type: 'bulk' }; }, lock: () => { unlocked = null; },
+    printShift: async id => { const s = state.shifts.get(id); try { await ctx.api('print', { id: 'shift-' + newId(), printer: 'struk', title: 'Laporan shift', doc: shiftDoc(s, state) }); toast('Laporan dikirim ke printer.'); } catch { throw new Error('Server toko tidak terjangkau, laporan belum tercetak.'); } },
+    fill: v => { root.querySelector('#amt').value = rp(v).slice(2); },
+    fresh: () => { ui.dialog = null; ui.orderId = null; ui.sheet = false; ui.view = 'jual'; saveUi(); },
+    show: () => { ui.dialog = { type: 'receipt', doc: receiptDoc(order(), { store: state.store, copy: Math.max(0, order().prints - 1) }) }; },
+    print: async () => { const r = await print(false); toast(r.text, r.bad); if (r.bad) A.show(); },
+    airprint: () => window.print(),
+    void: async id => {
+      const o = order(), l = o.lines.find(x => x.id === id);
+      if (!free(o, l)) return ask(`Batalkan ${l.qty} × ${l.name}`, async ok => { await sync.commit([{ type: 'line.void', entityId: o.id, payload: { lineId: id, ...ok } }]); });
+      if (ui.sure !== id) { ui.sure = id; toast('Ketuk Batalkan sekali lagi untuk membatalkan item.'); return; } ui.sure = null; await sync.commit([{ type: 'line.void', entityId: ui.orderId, payload: { lineId: id } }]);
+    },
+    discount: () => { const o = order(); ask(`Diskon ${o.number}`, async (ok, f) => { const amount = money(f.get('amount')); if (amount > order().subtotal) throw new Error('Diskon melebihi subtotal.'); await sync.commit([{ type: 'order.discount', entityId: o.id, payload: { amount, ...ok } }]); }, () => amountField('Potongan harga', o.discount)); },
+    refund: () => {
+      if (!needShift()) return;
+      const o = order(), over = -o.due, last = o.payments.filter(p => !p.refund).at(-1);
+      ask(`Kembalikan ${rp(over)}`, async (ok, f) => {
+        const now = -order().due, method = f.get('method'), sh = myShift(); if (now <= 0 || !sh) throw new Error('Tidak ada uang yang perlu dikembalikan.');
+        await sync.commit([{ type: 'order.refund', entityId: o.id, payload: { method, amount: now, shiftId: sh.id, ...(method === 'edc' && { terminal: last.terminal ?? state.terminals[0]?.id }), ...ok } }]);
+        toast('Pengembalian dicatat.');
+      }, () => `<label for="rm">Dikembalikan lewat</label><select id="rm" name="method">${Object.entries(METHODS).filter(([k]) => k !== 'edc' || last?.method === 'edc').map(([k, v]) => `<option value="${k}" ${k === last?.method ? 'selected' : ''}>${v}</option>`).join('')}</select><p class="hint">Untuk EDC dan QRIS, lakukan pengembalian di mesin atau aplikasi merchant dulu.</p>`);
+    },
+    cash: kind => { const sh = myShift(); if (sh) ask(kind === 'masuk' ? 'Kas masuk' : 'Kas keluar', async (ok, f) => { const amount = money(f.get('amount')); if (!amount) throw new Error('Isi nominal lebih dulu.'); await sync.commit([{ type: 'cash.move', entityId: sh.id, payload: { kind, amount, ...ok } }]); }, () => amountField('Nominal')); },
+    step: async id => { const t = state.tickets.find(x => x.lines.some(l => l.id === id)), l = t.lines.find(x => x.id === id); await sync.commit([{ type: 'line.status', entityId: t.orderId, payload: { lineId: id, status: STATUS[STATUS.indexOf(l.status) + 1] } }]); },
+    net: () => { ui.dialog = { type: sync.unpaired ? 'pair' : 'net' }; }, retry: () => { sync.kick(); ui.dialog = null; },
+  };
+    const F = {
+    unlock: async f => { unlocked = (await checkPin(f.get('pin'), sync.staff.filter(s => s.role === 'supervisor'))).name; },
+    item: async f => { const name = String(f.get('name')).trim(), cat = String(f.get('cat')).trim(); if (!name || !cat) throw new Error('Isi nama dan kategori.'); await sync.commit([{ type: 'item.save', entityId: 'menu', payload: { id: ui.dialog.item.id ?? newId(), name, cat, price: money(f.get('price')), station: f.get('station'), active: f.has('active'), approvedBy: unlocked } }]); ui.dialog = null; toast('Menu disimpan.'); },
+    bulk: async f => { const { items, errors } = parseMenu(f.get('text')); if (errors.length) throw new Error(errors.slice(0, 3).join('. ')); if (!items.length) throw new Error('Daftar menu kosong.'); await sync.commit([{ type: 'menu.replace', entityId: 'menu', payload: { items, approvedBy: unlocked } }]); ui.dialog = null; toast(`${items.length} menu disimpan.`); },
+    settings: async f => {
+      const list = k => [...new Set(String(f.get(k)).split(/[\n,]/).map(x => x.trim()).filter(Boolean))], name = String(f.get('name')).trim(), taxPct = Number(String(f.get('tax')).replace(',', '.')), tables = list('tables');
+      if (!name) throw new Error('Isi nama toko.'); if (!(taxPct >= 0 && taxPct <= 100)) throw new Error('Pajak harus 0 sampai 100.'); if (tables.length > 200 || tables.some(t => t.length > 20)) throw new Error('Maksimal 200 meja, nama paling panjang 20 huruf.');
+      const terminals = list('terminals').map(n => state.terminals.find(t => t.name === n) ?? { id: 'EDC-' + newId().slice(0, 8), name: n }); if (terminals.length > 20 || terminals.some(t => t.name.length > 40)) throw new Error('Maksimal 20 mesin EDC, nama paling panjang 40 huruf.');
+      await sync.commit([{ type: 'settings.save', entityId: 'settings', payload: { name, address: String(f.get('address')).trim(), taxPct, tables, terminals, approvedBy: unlocked } }]); toast('Pengaturan disimpan.');
+    },
+    approve: async f => { const d = ui.dialog, reason = String(f.get('reason')).trim(); if (!reason) throw new Error('Isi alasan.'); const s = await checkPin(f.get('pin'), sync.staff.filter(s => s.role === 'supervisor')); await d.then({ approvedBy: s.name, reason }, f); if (ui.dialog === d) ui.dialog = null; },
+    openShift: async f => { const s = await checkPin(f.get('pin'), sync.staff.filter(s => s.id === f.get('staff'))); if (!myShift()) await sync.commit([{ type: 'shift.open', entityId: newId(), payload: { cash: money(f.get('cash')), staff: s.name } }]); },
+    closeShift: async f => { await sync.commit([{ type: 'shift.close', entityId: myShift().id, payload: { cash: money(f.get('cash')), terminals: Object.fromEntries([...state.terminals.map(t => t.id), 'qris'].map(k => [k, money(f.get(k))])) } }]); toast('Shift ditutup.'); },
+    note: f => { ui.cart[ui.dialog.i].note = String(f.get('note')).trim(); ui.dialog = null; saveUi(); },
+    pair: async f => { await ctx.pair(f.get('code')); ui.dialog = null; sync.kick(); toast('Perangkat terpasang.'); },
+    pay: async f => {
+      const o = order(), method = ui.dialog.method, value = money(f.get('amount')), sh = myShift();
+      if (!sh || o.due <= 0) throw new Error('Order sudah lunas atau shift sudah ditutup.');
+      const { items } = ui.dialog, due = items ? portion(o, items) : o.due;
+      if (!value) throw new Error('Isi nominal lebih dulu.');
+      if (items && (method === 'tunai' ? value < due : value !== due)) throw new Error(`Bagian ini harus dibayar ${rp(due)}.`);
+      if (method === 'edc' && value > due) throw new Error(`Nominal EDC melebihi sisa ${rp(due)}. Batalkan di mesin EDC, lalu ulangi.`);
+      const p = { method, shiftId: sh.id, amount: method === 'tunai' ? Math.min(value, due) : value, ...(items && { items }) };
+      if (method === 'tunai') p.received = value; else { p.ref = String(f.get('ref') ?? '').trim(); if (method === 'edc') { p.terminal = f.get('terminal'); if (!p.ref) throw new Error('Isi kode approval dari struk EDC.'); } else if (!p.ref) delete p.ref; }
+      await sync.commit([{ type: 'order.pay', entityId: o.id, payload: p }]);
+      state = fold(sync.list()); ui.dialog = { type: 'done', pay: p }; const dlg = ui.dialog;
+      // Pembayaran sudah tersimpan. Cetak berjalan terpisah supaya kasir tidak menunggu printer.
+      print(method === 'tunai').then(r => { dlg.print = r; render(); });
+    },
+  };
+  async function act(fn, ...args) {
+    if (busy) return; busy = true;
+    try { await fn(...args); } catch (e) { toast(e.message || 'Gagal menyimpan. Coba lagi.', true); }
+    finally { busy = false; dirty = true; render(); }
+  }
+  root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, ...r] = b.dataset.a.split(':'); act(A[a], r.join(':')); });
+  root.addEventListener('submit', e => { e.preventDefault(); act(F[e.target.dataset.f], new FormData(e.target)); });
+  root.addEventListener('input', e => { if ('money' in e.target.dataset) { const n = String(e.target.value).replace(/\D/g, '').slice(0, 11); e.target.value = n ? rp(Number(n)).slice(2) : ''; } });
+  root.addEventListener('pointerdown', () => { pressed = true; });
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => { if (pressed) setTimeout(() => { pressed = false; render(); }, 0); });
+  root.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.dialog) { ui.dialog = null; render(); } });
+  setInterval(render, 20000);
+  render();
+  return { render, toast };
+}
+
+// ===== demo/main.js =====
+// Demo di satu halaman: server toko ditiru di memori, tiga perangkat memakai kode aplikasi yang sama.
+const net = { internet: true, server: true };
+const store = { id: 'demo', events: [], sent: 0, docs: [] };
+const jobs = new Set();
+const demoStaff = [];
+for (const [name, role, pin] of [['Kasir contoh', 'kasir', '111111'], ['Supervisor contoh', 'supervisor', '222222']]) demoStaff.push({ id: role, name, role, salt: role, hash: await pinHash(pin, role) });
+const demoApi = async (path, body) => {
+  await new Promise(r => setTimeout(r, 70));
+  if (!net.server) throw new Error('Server toko tidak terjangkau');
+  if (net.internet) store.sent = store.events.length;
+  if (path === 'ping') return { serverId: store.id, staff: demoStaff, internet: net.internet, cloudPending: store.events.length - store.sent, printers: {} };
+  if (path === 'push') {
+    const results = body.events.map(e => {
+      const old = store.events.find(x => x.id === e.id); if (old) return { id: e.id, status: 'duplicate', gseq: old.gseq };
+      const reason = validate(e); if (reason) return { id: e.id, status: 'rejected', reason };
+      const x = { ...structuredClone(e), gseq: store.events.length + 1 }; store.events.push(x);
+      if (e.type === 'kitchen.send') { const t = fold(store.events).tickets.find(t => t.id === e.id); if (t) out('Printer dapur', ticketDoc(t)); }
+      if (e.type === 'line.void') { const t = fold(store.events).tickets.find(t => t.lines.some(l => l.id === e.payload.lineId)); if (t) out('Printer dapur', ticketDoc({ ...t, lines: t.lines.filter(l => l.id === e.payload.lineId) }, { cancel: e.payload.reason || 'dibatalkan sebelum dimasak' })); }
+      return { id: e.id, status: 'accepted', gseq: x.gseq };
+    });
+    if (net.internet) store.sent = store.events.length;
+    return { serverId: store.id, results };
+  }
+  if (path.startsWith('pull')) { const events = structuredClone(store.events.slice(Number(path.split('=')[1]))); return { serverId: store.id, events, next: store.events.length, more: false }; }
+  if (path === 'print') { if (!jobs.has(body.id)) { jobs.add(body.id); out('Printer kasir', body.doc); } return { status: 'tercetak' }; }
+};
+function out(name, doc) { store.docs.unshift({ name, doc, at: Date.now() }); store.docs.length = Math.min(store.docs.length, 12); drawPrinter(); }
+const $ = s => document.querySelector(s);
+function drawPrinter() {
+  $('#cetak').innerHTML = store.docs.map(d => `<figure><figcaption>${esc(d.name)}, ${hm(d.at)}</figcaption><pre class="paper">${d.doc.map(l => `<span class="${l.align ?? ''} ${l.bold ? 'b' : ''}">${esc(l.t) || ' '}</span>`).join('')}</pre></figure>`).join('') || '<p class="empty">Belum ada cetakan. Kirim pesanan atau bayar order.</p>';
+  $('#n-cetak').textContent = store.docs.length || '';
+}
+const DEV = [['kasir', 'Kasir', 'K1'], ['pelayan', 'Pelayan', 'K2'], ['dapur', 'Dapur', 'K3']], syncs = {};
+for (const [role, name, code] of DEV) {
+  const db = new MemoryDb(); db.persistent = true;
+  const device = { id: 'demo-' + role, code, name, role };
+  const sync = syncs[role] = new Sync({ db, api: demoApi, deviceId: device.id, interval: 900 }); await sync.load();
+  if (role === 'kasir') await sync.commit([{ type: 'shift.open', entityId: newId(), payload: { cash: 200000, staff: 'Kasir contoh' } }]);
+  if (role === 'pelayan') for (const [table, items] of [['2', [['soto', 2, ''], ['jeruk', 2, 'es sedikit']]], ['5', [['ayam', 1, 'tidak pedas'], ['teh', 1, '']]]]) await sync.commit(seq => [{ type: 'order.open', entityId: 'meja' + table, payload: { number: `${code}-${String(seq).padStart(4, '0')}`, table, taxPct: STORE.taxPct } }, { type: 'kitchen.send', entityId: 'meja' + table, payload: { lines: items.map(([id, qty, note]) => { const m = MENU.find(x => x.id === id); return { id: newId(), name: m.name, price: m.price, station: m.station, qty, note }; }) } }]);
+  await mount($('#d-' + role), { db, sync, api: demoApi, device, canPrint: false, warn: '' }); sync.start();
+}
+drawPrinter();
+const pick = v => { document.body.dataset.d = v; for (const b of document.querySelectorAll('[data-d-btn]')) b.setAttribute('aria-pressed', b.dataset.dBtn === v); };
+document.querySelectorAll('[data-d-btn]').forEach(b => b.addEventListener('click', () => pick(b.dataset.dBtn)));
+for (const k of ['internet', 'server']) $('#t-' + k).addEventListener('change', e => { net[k] = e.target.checked; Object.values(syncs).forEach(s => s.kick()); });
+pick('kasir');
+
+</script>
+</body>
+</html>
