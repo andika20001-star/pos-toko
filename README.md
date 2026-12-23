@@ -40,7 +40,7 @@ Cloud tiruan: `npm run cloud`. Lalu jalankan server dengan `CLOUD_URL=http://loc
 ## Syarat lulus fase 0 (perangkat fisik)
 
 - [ ] PWA terpasang dan terhubung lewat HTTPS, termasuk saat kabel internet router dicabut.
-- [ ] 100 struk tercetak berturut-turut tanpa gagal.
+- [ ] 100 struk tercetak berturut-turut tanpa gagal: `npm run uji-cetak -- IP-PRINTER 100`
 - [ ] 50 order dibuat saat server mati, iPad dimatikan lalu dinyalakan, dan semua order masih ada.
 - [ ] Aplikasi terhubung lagi sendiri setelah layar terkunci 30 menit.
 
