@@ -1,11 +1,12 @@
 // Tampilan kasir, pelayan, dan dapur. Dipakai PWA dan halaman demo.
 import { METHODS, pinHash, STATUS, STATUS_LABEL, APPROVAL_LABEL, STATIONS, fold, newId, parseMenu, portion, receiptDoc, rp, shiftApprovals, shiftDoc, shiftReport, totals } from './core.js';
+import { stockUi } from './stock-ui.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const hm = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 const money = v => Number(String(v ?? '').replace(/\D/g, ''));
-const VIEWS = { jual: 'Jual', order: 'Order', dapur: 'Dapur', shift: 'Shift', atur: 'Atur' };
-const ROLES = { kasir: ['jual', 'order', 'dapur', 'shift', 'atur'], pelayan: ['jual', 'order', 'dapur'], dapur: ['dapur'] };
+const VIEWS = { jual: 'Jual', order: 'Order', dapur: 'Dapur', shift: 'Shift', stok: 'Stok', atur: 'Atur' };
+const ROLES = { kasir: ['jual', 'order', 'dapur', 'shift', 'stok', 'atur'], pelayan: ['jual', 'order', 'dapur'], dapur: ['dapur'], gudang: ['stok'] };
 const NEXT = { queued: 'Mulai masak', cooking: 'Tandai siap', ready: 'Antar' };
 
 /** ctx: { db, sync, api, device, saveDevice(d), pair(code,name), canPrint, warn } */
@@ -19,7 +20,7 @@ export async function mount(root, ctx) {
   const R = Object.fromEntries([...root.querySelectorAll('[data-r]')].map(e => [e.dataset.r, e]));
   const toastEl = root.querySelector('.toast');
 
-  const saveUi = () => db.set('ui', { view: ui.view, cat: ui.cat, cart: ui.cart, table: ui.table, orderId: ui.orderId, station: ui.station }).catch(() => {});
+  const saveUi = () => db.set('ui', { view: ui.view, cat: ui.cat, cart: ui.cart, table: ui.table, orderId: ui.orderId, station: ui.station, stab: ui.stab }).catch(() => {});
   const myShift = () => [...state.shifts.values()].filter(s => s.deviceId === ctx.device.id && !s.closed).at(-1);
   const order = () => state.orders.get(ui.orderId);
   function toast(t, bad) { toastEl.textContent = t; toastEl.className = 'toast' + (bad ? ' bad' : ''); toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, bad ? 6000 : 3000); }
@@ -28,16 +29,19 @@ export async function mount(root, ctx) {
   function put(el, html) {
     if (el._h === html) return;
     const id = el.contains(document.activeElement) ? document.activeElement.id : '';
+    // Isian yang sedang diketik di layar utama dipertahankan saat data baru masuk.
+    const typed = el !== R.main ? [] : [...el.querySelectorAll('form [id]')].filter(x => x.type === 'checkbox' ? x.checked !== x.defaultChecked : 'defaultValue' in x && x.value !== x.defaultValue).map(x => [x.id, x.form.dataset.f, x.value, x.checked]);
     const tops = [...el.querySelectorAll('[data-s]')].map(x => x.scrollTop);
     el.innerHTML = el._h = html;
     el.querySelectorAll('[data-s]').forEach((x, i) => { x.scrollTop = tops[i] ?? 0; });
+    for (const [i, f, v, c] of typed) { const x = el.querySelector('#' + CSS.escape(i)); if (x?.form?.dataset.f === f) { x.value = v; if (x.type === 'checkbox') x.checked = c; } }
     if (id) root.querySelector('#' + CSS.escape(id))?.focus();
   }
   function render() {
     // Jangan mengganti tombol yang sedang ditekan, supaya ketukan tidak hilang saat data masuk.
     if (pressed) return;
     if (dirty) { state = fold(sync.list()); dirty = false; refresh(); }
-    put(R.top, topBar()); put(R.nav, nav()); put(R.main, { jual: menuView, order: ordersView, dapur: kitchenView, shift: shiftView, atur: settingsView }[ui.view]());
+    put(R.top, topBar()); put(R.nav, nav()); put(R.main, { jual: menuView, order: ordersView, dapur: kitchenView, shift: shiftView, atur: settingsView, stok: stock.view }[ui.view]());
     const side = ui.view === 'jual' ? cartView() : ui.view === 'order' ? orderView() : '';
     put(R.side, side); R.side.hidden = !side; R.side.className = ui.sheet ? 'open' : '';
     put(R.dlg, ui.dialog ? `<div class="veil" data-a="close"></div><section class="dialog" role="dialog" aria-modal="true" data-s>${dialogs[ui.dialog.type]()}</section>` : '');
@@ -68,18 +72,20 @@ export async function mount(root, ctx) {
   function nav() {
     const active = state.tickets.reduce((a, t) => a + t.lines.filter(l => l.status === 'queued' || l.status === 'cooking').length, 0);
     const vs = ROLES[ctx.device.role]; if (vs.length < 2) return '';
-    return vs.map(v => `<button data-a="view:${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${VIEWS[v]}${v === 'dapur' && active ? `<i>${active}</i>` : ''}${v === 'shift' && state.issues.length ? `<i class="red">${state.issues.length}</i>` : ''}</button>`).join('');
+    return vs.map(v => `<button data-a="view:${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${VIEWS[v]}${v === 'dapur' && active ? `<i>${active}</i>` : ''}${v === 'shift' && state.issues.length ? `<i class="red">${state.issues.length}</i>` : ''}${v === 'stok' && stock.lowCount() ? `<i class="red">${stock.lowCount()}</i>` : ''}</button>`).join('');
   }
 
   // ---- Jual ----
   const inCart = id => ui.cart.filter(c => c.menu === id).reduce((a, c) => a + c.qty, 0);
+  // Stok menipis hanya memberi tanda. Penjualan tidak pernah diblokir, karena catatan stok bisa terlambat.
+  const left = id => { const n = stock.portions(id); return n === null ? '' : n - inCart(id) <= 5 ? `<small>${n - inCart(id) > 0 ? `Sisa ${n - inCart(id)} porsi` : 'Stok habis'}</small>` : ''; };
   function menuView() {
     if (ctx.device.role === 'kasir' && !myShift()) return openShiftForm();
     const n = ui.cart.reduce((a, c) => a + c.qty, 0);
     const menu = state.menu.filter(m => m.active), cats = [...new Set(menu.map(m => m.cat))], cat = cats.includes(ui.cat) ? ui.cat : cats[0];
     if (!menu.length) return '<p class="empty">Belum ada menu yang dijual. Tambahkan di Atur.</p>';
     return `<div class="tabs">${cats.map(c => `<button data-a="cat:${esc(c)}" aria-pressed="${cat === c}">${esc(c)}</button>`).join('')}</div>
-      <div class="menu">${menu.filter(m => m.cat === cat).map(m => `<button class="c${cats.indexOf(m.cat) % 4}" data-a="add:${esc(m.id)}"><b>${esc(m.name)}</b><span>${rp(m.price)}</span>${inCart(m.id) ? `<i>${inCart(m.id)}</i>` : ''}</button>`).join('')}</div>
+      <div class="menu">${menu.filter(m => m.cat === cat).map(m => `<button class="c${cats.indexOf(m.cat) % 4}" data-a="add:${esc(m.id)}"><b>${esc(m.name)}</b><span>${rp(m.price)}</span>${left(m.id)}${inCart(m.id) ? `<i>${inCart(m.id)}</i>` : ''}</button>`).join('')}</div>
       ${n ? `<button class="bar go" data-a="sheet"><span>${n} item</span><b>${rp(totals(ui.cart, state.store.taxPct).total)}</b></button>` : ''}`;
   }
   const pinField = '<label for="pin">PIN</label><input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" required>';
@@ -177,7 +183,7 @@ export async function mount(root, ctx) {
   async function send() {
     if (!ui.cart.length) return;
     const ex = ui.table && state.openByTable.get(ui.table)?.[0], id = ex?.id ?? newId();
-    const lines = ui.cart.map(({ menu, ...c }) => ({ ...c, id: newId() }));
+    const lines = ui.cart.map(({ menu, ...c }) => ({ ...c, menuId: menu, id: newId() }));
     await sync.commit(seq => [...(ex ? [] : [{ type: 'order.open', entityId: id, payload: { number: `${ctx.device.code}-${String(seq).padStart(4, '0')}`, table: ui.table, taxPct: state.store.taxPct } }]), { type: 'kitchen.send', entityId: id, payload: { lines } }]);
     ui.cart = []; ui.table = null; ui.orderId = id; ui.sheet = false; saveUi();
   }
@@ -199,9 +205,11 @@ export async function mount(root, ctx) {
   }
   const ask = (title, then, fields) => { ui.dialog = { type: 'approve', title, then, fields }; };
   const amountField = (label, v) => `<label for="amt">${label}</label><input id="amt" name="amount" inputmode="numeric" value="${v ? rp(v).slice(2) : ''}" data-money required>`;
+  const stock = stockUi({ ui, esc, money, ask, toast, sync, root, pinField, saveUi, state: () => state, unlocked: () => unlocked });
+  Object.assign(dialogs, stock.dialogs);
   const needShift = () => { if (myShift()) return true; toast('Buka shift dulu.', true); return false; };
   const A = {
-    view: v => { ui.view = v; if (v !== 'atur') unlocked = null; ui.sheet = false; saveUi(); }, cat: c => { ui.cat = c; }, station: s => { ui.station = s; saveUi(); },
+    view: v => { ui.view = v; if (v !== 'atur' && v !== 'stok') unlocked = null; ui.sheet = false; saveUi(); }, cat: c => { ui.cat = c; }, station: s => { ui.station = s; saveUi(); },
     add: id => { const m = state.menu.find(x => x.id === id), c = ui.cart.find(x => x.menu === id && !x.note); if (c) c.qty++; else ui.cart.push({ menu: id, name: m.name, price: m.price, station: m.station, qty: 1, note: '' }); saveUi(); },
     inc: i => { ui.cart[i].qty++; saveUi(); }, dec: i => { if (--ui.cart[i].qty < 1) ui.cart.splice(i, 1); if (!ui.cart.length) ui.sheet = false; saveUi(); },
     note: i => { ui.dialog = { type: 'note', i: +i }; }, table: () => { ui.dialog = { type: 'table' }; }, setTable: t => { ui.table = t || null; ui.dialog = null; saveUi(); },
@@ -247,7 +255,9 @@ export async function mount(root, ctx) {
     const F = {
     unlock: async f => { unlocked = (await checkPin(f.get('pin'), sync.staff.filter(s => s.role === 'supervisor'))).name; },
     item: async f => { const name = String(f.get('name')).trim(), cat = String(f.get('cat')).trim(); if (!name || !cat) throw new Error('Isi nama dan kategori.'); await sync.commit([{ type: 'item.save', entityId: 'menu', payload: { id: ui.dialog.item.id ?? newId(), name, cat, price: money(f.get('price')), station: f.get('station'), active: f.has('active'), approvedBy: unlocked } }]); ui.dialog = null; toast('Menu disimpan.'); },
-    bulk: async f => { const { items, errors } = parseMenu(f.get('text')); if (errors.length) throw new Error(errors.slice(0, 3).join('. ')); if (!items.length) throw new Error('Daftar menu kosong.'); await sync.commit([{ type: 'menu.replace', entityId: 'menu', payload: { items, approvedBy: unlocked } }]); ui.dialog = null; toast(`${items.length} menu disimpan.`); },
+    bulk: async f => { const { items, errors } = parseMenu(f.get('text'));
+      // Menu bernama sama mempertahankan ID, supaya resepnya tidak lepas.
+      const ids = new Map(state.menu.map(m => [m.name.toLowerCase(), m.id])); for (const m of items) { const id = ids.get(m.name.toLowerCase()); if (id) { m.id = id; ids.delete(m.name.toLowerCase()); } } if (errors.length) throw new Error(errors.slice(0, 3).join('. ')); if (!items.length) throw new Error('Daftar menu kosong.'); await sync.commit([{ type: 'menu.replace', entityId: 'menu', payload: { items, approvedBy: unlocked } }]); ui.dialog = null; toast(`${items.length} menu disimpan.`); },
     settings: async f => {
       const list = k => [...new Set(String(f.get(k)).split(/[\n,]/).map(x => x.trim()).filter(Boolean))], name = String(f.get('name')).trim(), taxPct = Number(String(f.get('tax')).replace(',', '.')), tables = list('tables');
       if (!name) throw new Error('Isi nama toko.'); if (!(taxPct >= 0 && taxPct <= 100)) throw new Error('Pajak harus 0 sampai 100.'); if (tables.length > 200 || tables.some(t => t.length > 20)) throw new Error('Maksimal 200 meja, nama paling panjang 20 huruf.');
@@ -274,6 +284,7 @@ export async function mount(root, ctx) {
       print(method === 'tunai').then(r => { dlg.print = r; render(); });
     },
   };
+  Object.assign(A, stock.A); Object.assign(F, stock.F);
   async function act(fn, ...args) {
     if (busy) return; busy = true;
     try { await fn(...args); } catch (e) { toast(e.message || 'Gagal menyimpan. Coba lagi.', true); }

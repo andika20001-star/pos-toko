@@ -35,8 +35,16 @@ for (const [role, name, code] of DEV) {
   const db = new MemoryDb(); db.persistent = true;
   const device = { id: 'demo-' + role, code, name, role };
   const sync = syncs[role] = new Sync({ db, api: demoApi, deviceId: device.id, interval: 900 }); await sync.load();
+  if (role === 'kasir') {
+    // Harga dan resep contoh, bukan acuan.
+    const by = { approvedBy: 'Supervisor contoh' }, I = [['kopi', 'Kopi bubuk', 'g', 500, 'bungkus', 1000, 2, 150000], ['susu', 'Susu segar', 'ml', 2000, 'karton', 1000, 6, 20000], ['gula', 'Gula aren cair', 'ml', 500, 'botol', 1000, 2, 40000], ['beras', 'Beras', 'g', 3000, 'karung', 5000, 1, 75000], ['telur', 'Telur', 'pcs', 10, '', 1, 30, 2000], ['ayamp', 'Ayam potong', 'pcs', 8, '', 1, 7, 9000]];
+    const R = { kopsu: { kopi: 18, susu: 120, gula: 20 }, amer: { kopi: 18 }, latte: { kopi: 18, susu: 180 }, tubruk: { kopi: 12 }, nasgor: { beras: 120, telur: 1 }, ayam: { beras: 120, ayamp: 1 } };
+    await sync.commit(I.map(([id, name, unit, min, buyUnit, buyFactor]) => ({ type: 'ingredient.save', entityId: 'stok', payload: { id, name, unit, min, buyUnit, buyFactor, active: true, ...by } })));
+    await sync.commit(Object.entries(R).map(([menuId, r]) => ({ type: 'recipe.save', entityId: 'stok', payload: { menuId, lines: Object.entries(r).map(([id, qty]) => ({ id, qty })), ...by } })));
+    await sync.commit([{ type: 'stock.receive', entityId: 'stok', payload: { loc: 'Dapur', supplier: 'Pemasok contoh', lines: I.map(([id, , , , , f, n, c]) => ({ id, qty: n * f, cost: n * c })) } }]);
+  }
   if (role === 'kasir') await sync.commit([{ type: 'shift.open', entityId: newId(), payload: { cash: 200000, staff: 'Kasir contoh' } }]);
-  if (role === 'pelayan') for (const [table, items] of [['2', [['soto', 2, ''], ['jeruk', 2, 'es sedikit']]], ['5', [['ayam', 1, 'tidak pedas'], ['teh', 1, '']]]]) await sync.commit(seq => [{ type: 'order.open', entityId: 'meja' + table, payload: { number: `${code}-${String(seq).padStart(4, '0')}`, table, taxPct: STORE.taxPct } }, { type: 'kitchen.send', entityId: 'meja' + table, payload: { lines: items.map(([id, qty, note]) => { const m = MENU.find(x => x.id === id); return { id: newId(), name: m.name, price: m.price, station: m.station, qty, note }; }) } }]);
+  if (role === 'pelayan') for (const [table, items] of [['2', [['soto', 2, ''], ['jeruk', 2, 'es sedikit']]], ['5', [['ayam', 1, 'tidak pedas'], ['teh', 1, '']]]]) await sync.commit(seq => [{ type: 'order.open', entityId: 'meja' + table, payload: { number: `${code}-${String(seq).padStart(4, '0')}`, table, taxPct: STORE.taxPct } }, { type: 'kitchen.send', entityId: 'meja' + table, payload: { lines: items.map(([id, qty, note]) => { const m = MENU.find(x => x.id === id); return { id: newId(), menuId: m.id, name: m.name, price: m.price, station: m.station, qty, note }; }) } }]);
   await mount($('#d-' + role), { db, sync, api: demoApi, device, canPrint: false, warn: '' }); sync.start();
 }
 drawPrinter();

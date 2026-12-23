@@ -1,3 +1,5 @@
+import { LOCS, UNITS } from './stock.js';
+
 // Aturan bisnis yang dipakai bersama oleh PWA, server toko, dan demo.
 // Semua perubahan adalah event. Keadaan toko = hasil fold() dari semua event.
 
@@ -21,6 +23,7 @@ export const ROLE_EVENTS = {
   kasir: null, // semua jenis
   pelayan: ['order.open', 'kitchen.send', 'line.status', 'line.void', 'receipt.print', 'order.move', 'order.merge'],
   dapur: ['line.status'],
+  gudang: ['ingredient.save', 'stock.receive', 'stock.transfer', 'stock.waste', 'stock.count', 'stock.cancel'],
 };
 
 /** PIN karyawan disimpan sebagai PBKDF2, supaya persetujuan bisa diperiksa di perangkat saat offline. */
@@ -49,7 +52,16 @@ const approved = p => isStr(p.approvedBy, 60) && isStr(p.reason);
 const names = (a, max) => Array.isArray(a) && a.length <= max && a.every(x => isStr(x, 20)) && new Set(a).size === a.length;
 const isItem = m => m && isStr(m.id, 64) && isStr(m.name, 60) && isMoney(m.price) && isStr(m.cat, 30) && STATIONS.includes(m.station) && typeof m.active === 'boolean';
 const isTax = t => typeof t === 'number' && t >= 0 && t <= 100;
+const isQty = (q, min) => typeof q === 'number' && Number.isFinite(q) && q >= min && q <= 1e9;
+const isStock = (ls, min = 0.001, least = 1) => Array.isArray(ls) && ls.length >= least && ls.length <= 500 && ls.every(l => l && isStr(l.id, 64) && isQty(l.qty, min)) && new Set(ls.map(l => l.id)).size === ls.length;
 const RULES = {
+  'ingredient.save': p => (isStr(p.id, 64) && isStr(p.name, 60) && UNITS.includes(p.unit) && isQty(p.min, 0) && typeof p.buyUnit === 'string' && p.buyUnit.length <= 30 && isQty(p.buyFactor, 0.001) && typeof p.active === 'boolean' && isStr(p.approvedBy, 60)) || 'bahan tidak valid',
+  'recipe.save': p => (isStr(p.menuId, 64) && isStock(p.lines, 0.001, 0) && isStr(p.approvedBy, 60)) || 'resep tidak valid',
+  'stock.receive': p => (LOCS.includes(p.loc) && isStr(p.supplier, 60) && isStock(p.lines) && p.lines.every(l => isMoney(l.cost))) || 'barang masuk tidak valid',
+  'stock.transfer': p => (LOCS.includes(p.from) && LOCS.includes(p.to) && p.from !== p.to && isStock(p.lines)) || 'pindah lokasi tidak valid',
+  'stock.waste': p => (LOCS.includes(p.loc) && isStock(p.lines) && approved(p)) || 'barang rusak tidak valid',
+  'stock.count': p => (LOCS.includes(p.loc) && isStock(p.lines, 0) && approved(p)) || 'opname tidak valid',
+  'stock.cancel': p => (isStr(p.target, 64) && approved(p)) || 'pembatalan tidak valid',
   'item.save': p => (isItem(p) && isStr(p.approvedBy, 60)) || 'menu tidak valid',
   'menu.replace': p => (Array.isArray(p.items) && p.items.length > 0 && p.items.length <= 500 && p.items.every(isItem) && isStr(p.approvedBy, 60)) || 'daftar menu tidak valid',
   'settings.save': p => (isStr(p.name, 40) && typeof p.address === 'string' && p.address.length <= 120 && isTax(p.taxPct) && names(p.tables, 200)
@@ -60,7 +72,7 @@ const RULES = {
   'shift.close': p => (isMoney(p.cash) && p.terminals && typeof p.terminals === 'object' && Object.values(p.terminals).every(isMoney)) || 'hasil hitung tidak valid',
   'order.open': p => (isStr(p.number, 40) && (p.table === null || isStr(p.table, 20)) && isTax(p.taxPct)) || 'data order tidak valid',
   'kitchen.send': p => (Array.isArray(p.lines) && p.lines.length > 0 && p.lines.length <= 100 && p.lines.every(l =>
-    isStr(l.id, 64) && isStr(l.name) && isMoney(l.price) && Number.isSafeInteger(l.qty) && l.qty > 0 && l.qty <= 999)) || 'isi pesanan tidak valid',
+    isStr(l.id, 64) && (l.menuId === undefined || isStr(l.menuId, 64)) && isStr(l.name) && isMoney(l.price) && Number.isSafeInteger(l.qty) && l.qty > 0 && l.qty <= 999)) || 'isi pesanan tidak valid',
   'line.status': p => (isStr(p.lineId, 64) && STATUS.includes(p.status)) || 'status tidak valid',
   'line.void': p => isStr(p.lineId, 64) || 'item tidak valid',
   'order.discount': p => (isMoney(p.amount) && approved(p)) || 'diskon tidak valid',
@@ -86,17 +98,18 @@ export function validate(ev) {
 // Event bisa tiba tidak berurutan (misalnya setelah server toko diganti),
 // jadi pembuka diproses lebih dulu, lalu item, lalu sisanya.
 const PASS = { 'shift.open': 0, 'order.open': 0, 'kitchen.send': 1 };
+const STOCK = /^(stock|ingredient|recipe)\./;
 const CONFIG = ['item.save', 'menu.replace', 'settings.save'];
 const byTime = (a, b) => a.time - b.time || (a.id < b.id ? -1 : 1);
 
 export function fold(events) {
-  const s = { orders: new Map(), shifts: new Map(), tickets: [], issues: [], approvals: [], store: STORE, tables: TABLES, terminals: TERMINALS };
+  const s = { orders: new Map(), shifts: new Map(), tickets: [], issues: [], approvals: [], stockEvents: [], store: STORE, tables: TABLES, terminals: TERMINALS };
   const conf = [], links = [];
   const seen = new Set();
   const passes = [[], [], []];
   for (const e of events) if (!e.rejected && !seen.has(e.id)) {
     seen.add(e.id);
-    (CONFIG.includes(e.type) ? conf : e.type === 'order.move' || e.type === 'order.merge' ? links : passes[PASS[e.type] ?? 2]).push(e);
+    (CONFIG.includes(e.type) ? conf : STOCK.test(e.type) ? s.stockEvents : e.type === 'order.move' || e.type === 'order.merge' ? links : passes[PASS[e.type] ?? 2]).push(e);
     if (e.payload.approvedBy && e.payload.reason) s.approvals.push(e);
   }
   // Pengaturan: perubahan terakhir menurut waktu yang berlaku, per menu.
@@ -126,7 +139,7 @@ export function fold(events) {
       for (const l of p.lines) if (!lines.has(l.id)) { const x = { ...l, status: 'queued' }; lines.set(l.id, x); o.lines.push(x); t.lines.push(x); }
       s.tickets.push(t);
     }
-    else if (e.type === 'line.status') { const l = lines.get(p.lineId); if (l && l.status !== 'void' && STATUS.indexOf(p.status) > STATUS.indexOf(l.status)) l.status = p.status; }
+    else if (e.type === 'line.status') { const l = lines.get(p.lineId); if (l && p.status !== 'queued') l.startedAt = Math.min(l.startedAt ?? Infinity, e.time); if (l && l.status !== 'void' && STATUS.indexOf(p.status) > STATUS.indexOf(l.status)) l.status = p.status; }
     else if (e.type === 'line.void') { const l = lines.get(p.lineId); if (l && l.status !== 'void') Object.assign(l, { status: 'void', voidedAt: e.time, voidReason: p.reason, voidedBy: p.approvedBy }); }
     else if (e.type === 'order.discount') o.disc.set(e.entityId, p);
     else if (e.type === 'order.refund') { const r = { id: e.id, at: e.time, deviceId: e.deviceId, orderId: o.id, ...p, amount: -p.amount, refund: true }; o.payments.push(r); s.shifts.get(p.shiftId)?.payments.push(r); }
@@ -197,7 +210,7 @@ export function shiftReport(sh, state) {
 
 /** Persetujuan supervisor selama satu shift. */
 export const shiftApprovals = (sh, state) => state.approvals.filter(e => e.deviceId === sh.deviceId && e.time >= sh.openedAt && e.time <= (sh.closed?.at ?? Infinity));
-export const APPROVAL_LABEL = { 'line.void': 'Batal item', 'order.discount': 'Diskon', 'order.refund': 'Pengembalian', 'cash.move': 'Kas' };
+export const APPROVAL_LABEL = { 'line.void': 'Batal item', 'order.discount': 'Diskon', 'order.refund': 'Pengembalian', 'cash.move': 'Kas', 'stock.waste': 'Barang rusak', 'stock.count': 'Opname', 'stock.cancel': 'Batal mutasi stok' };
 
 // ---- Cetak ----
 const wrap = (t, w) => {

@@ -25,6 +25,14 @@ Kode pemasangan ada di `https://localhost:8443/server`, hanya bisa dibuka di kom
 
 Di perangkat kasir, buka Atur dengan PIN supervisor. Menu bisa ditambah satu per satu atau ditempel sekaligus, satu baris per menu: `Es kopi susu; 22.000; Kopi; Bar`. Nama toko, pajak, meja, dan mesin EDC juga diatur di sana. Selama belum diisi, aplikasi memakai data contoh.
 
+## Stok dan resep
+
+1. Stok, Tempel daftar bahan: `Beras; g; 5.000; karung; 25.000` (nama; satuan; minimum; satuan beli; isi).
+2. Barang masuk: catat stok awal beserta harga belinya.
+3. Resep: isi bahan untuk satu porsi tiap menu. Perlu PIN supervisor.
+
+Stok terpotong dari lokasi Dapur saat pesanan dikirim. Item yang dibatalkan sebelum dimasak mengembalikan stok; sesudahnya dihitung sebagai bahan terbuang. HPP memakai harga rata-rata bergerak. Perangkat dengan peran Gudang hanya melihat menu Stok.
+
 ## Uji internet mati
 
 Cloud tiruan: `npm run cloud`. Lalu jalankan server dengan `CLOUD_URL=http://localhost:9000 npm start`. Hentikan cloud tiruan untuk meniru internet mati.
@@ -50,4 +58,6 @@ Cloud tiruan: `npm run cloud`. Lalu jalankan server dengan `CLOUD_URL=http://loc
 - Printer hanya lewat LAN. USB dan Bluetooth belum ada.
 - "Tercetak" berarti data diterima printer. Kertas habis belum terdeteksi. Bila koneksi putus di tengah cetak, struk bisa tercetak dua kali.
 - Data di komputer server belum dienkripsi.
-- Stok, resep, dan payment gateway belum ada.
+- Payment gateway, purchase order, hutang pemasok, dan bahan setengah jadi belum ada.
+- Catatan stok tidak memblokir penjualan. Stok minus berarti ada barang masuk, pindah lokasi, atau opname yang belum dicatat.
+- Penjualan sebelum resep dibuat tidak memotong stok.

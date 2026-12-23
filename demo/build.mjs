@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 const rd = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const strip = s => s.replace(/^import .*$/gm, '').replace(/^export /gm, '');
-const js = ['web/core.js', 'web/db.js', 'web/sync.js', 'web/app.js', 'demo/main.js'].map(f => `// ===== ${f} =====\n${strip(rd(f))}`).join('\n');
+const js = ['web/stock.js', 'web/core.js', 'web/db.js', 'web/sync.js', 'web/stock-ui.js', 'web/app.js', 'demo/main.js'].map(f => `// ===== ${f} =====\n${strip(rd(f))}`).join('\n');
 const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo POS toko</title>
-<meta name="claude:search" content="Demo interaktif aplikasi kasir (POS) kedai dengan tiga perangkat: kasir, pelayan, dan dapur. Orang bisa membuat pesanan, membayar tunai, EDC, atau QRIS statis, melihat struk, menutup shift, memberi diskon dan pengembalian uang dengan PIN supervisor, serta mematikan internet dan server toko untuk mencoba mode offline dan sinkronisasi. Tampilan hijau tua dengan kartu menu berwarna. Data hanya contoh.">
+<meta name="claude:search" content="Demo interaktif aplikasi kasir (POS) kedai dengan tiga perangkat: kasir, pelayan, dan dapur. Orang bisa membuat pesanan, membayar tunai, EDC, atau QRIS statis, melihat struk, menutup shift, melihat stok bahan, resep, dan laba kotor, memberi diskon dan pengembalian uang dengan PIN supervisor, serta mematikan internet dan server toko untuk mencoba mode offline dan sinkronisasi. Tampilan hijau tua dengan kartu menu berwarna. Data hanya contoh.">
 <style>
 ${rd('web/style.css')}
 body{display:flex;flex-direction:column;overflow:hidden}

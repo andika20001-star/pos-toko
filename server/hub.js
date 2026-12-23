@@ -172,14 +172,14 @@ export function createHub({ dataDir, printers = {}, paper = 32, cloudUrl, cloudK
         const d = q.device.get(sha((req.headers.authorization ?? '').replace(/^Bearer /, '')));
         if (!d) throw new HttpError(401, 'Perangkat belum terdaftar');
         q.seen.run(now(), d.id);
-        if (route === 'GET ping') return json({ serverId, now: now(), staff: d.role === 'kasir' ? q.staff.all() : [], internet, cloudPending: q.unsentN.get().n, printers: Object.fromEntries(q.jobCount.all().map(j => [j.printer, { antre: j.n, error: j.error }])) });
+        if (route === 'GET ping') return json({ serverId, now: now(), staff: d.role === 'kasir' || d.role === 'gudang' ? q.staff.all() : [], internet, cloudPending: q.unsentN.get().n, printers: Object.fromEntries(q.jobCount.all().map(j => [j.printer, { antre: j.n, error: j.error }])) });
         if (route === 'POST push') return json({ serverId, results: push((await body(req)).events, d) });
         if (route === 'GET pull') {
           const since = Number(url.searchParams.get('since')); if (!Number.isSafeInteger(since) || since < 0) throw new HttpError(400, 'Kursor tidak valid');
           const events = q.since.all(since, PAGE).map(row);
           return json({ serverId, events, next: events.at(-1)?.gseq ?? since, more: events.length === PAGE });
         }
-        if (route === 'POST print' && d.role === 'dapur') throw new HttpError(403, 'Peran dapur tidak boleh mencetak struk');
+        if (route === 'POST print' && !['kasir', 'pelayan'].includes(d.role)) throw new HttpError(403, 'Peran ini tidak boleh mencetak struk');
         if (route === 'POST print') return json(enqueue(await body(req)));
         if (route === 'GET job') { const j = q.job.get(url.searchParams.get('id') ?? ''); if (!j) throw new HttpError(404, 'Tidak ada'); return json(j); }
         throw new HttpError(404, 'Tidak ada');

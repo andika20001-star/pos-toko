@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo POS toko</title>
-<meta name="claude:search" content="Demo interaktif aplikasi kasir (POS) kedai dengan tiga perangkat: kasir, pelayan, dan dapur. Orang bisa membuat pesanan, membayar tunai, EDC, atau QRIS statis, melihat struk, menutup shift, memberi diskon dan pengembalian uang dengan PIN supervisor, serta mematikan internet dan server toko untuk mencoba mode offline dan sinkronisasi. Tampilan hijau tua dengan kartu menu berwarna. Data hanya contoh.">
+<meta name="claude:search" content="Demo interaktif aplikasi kasir (POS) kedai dengan tiga perangkat: kasir, pelayan, dan dapur. Orang bisa membuat pesanan, membayar tunai, EDC, atau QRIS statis, melihat struk, menutup shift, melihat stok bahan, resep, dan laba kotor, memberi diskon dan pengembalian uang dengan PIN supervisor, serta mematikan internet dan server toko untuk mencoba mode offline dan sinkronisasi. Tampilan hijau tua dengan kartu menu berwarna. Data hanya contoh.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eceeed,#101615);--panel:light-dark(#fff,#1a2221);--ink:light-dark(#14201f,#eef3f2);--dim:light-dark(#566463,#a3b1af);--line:light-dark(#d5dad9,#33403e);--brand:#17413f;--go:light-dark(#d42f47,#e0435a);--ok:light-dark(#176b45,#7bd3a5);--warn:light-dark(#8a5200,#f2bd66);--bad:light-dark(#b3192f,#ff9aa8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -55,7 +55,7 @@ aside.open{display:flex;position:absolute;inset:0;z-index:5;padding-top:max(12px
 .veil{position:absolute;inset:0;background:#0009;z-index:9}.dialog{position:absolute;z-index:10;left:0;right:0;bottom:0;margin:0;max-height:94%;overflow:auto;border-radius:16px 16px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.app .grid button{display:grid;place-items:center;padding:8px 2px;min-height:68px}.grid b{font-size:22px}.grid span{font-size:13px}.app .grid .used{background:var(--brand);color:#fff}.dialog>button{width:100%}
 .paper{background:#fff;color:#111;padding:14px 10px;margin:0 auto 12px;width:max-content;max-width:100%;overflow:auto;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid #ccc}.paper span{display:block;white-space:pre}.paper .center{text-align:center}.paper .b{font-weight:700}
-.toast{position:absolute;z-index:20;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));margin:0;padding:14px 16px;border-radius:10px;background:var(--ink);color:var(--panel)}.app .toast{margin:0}.toast.bad{background:#8f1226;color:#fff}
+.toast{position:absolute;z-index:20;left:12px;right:12px;top:calc(72px + env(safe-area-inset-top));margin:0;padding:14px;pointer-events:none 16px;border-radius:10px;background:var(--ink);color:var(--panel)}.app .toast{margin:0}.toast.bad{background:#8f1226;color:#fff}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;white-space:normal}.neg{color:var(--bad);font-weight:700}
 .pairing{display:block;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 16px}
 @container (min-width:720px){
@@ -66,6 +66,10 @@ aside.open{display:flex;position:absolute;inset:0;z-index:5;padding-top:max(12px
 @supports selector(:has(*)){.app:has(aside:not([hidden])){--side:360px}}
 @container (min-width:720px){main{margin-right:var(--side,0)}aside,aside.open{position:absolute;inset:0 0 0 auto;width:360px;grid-area:main;height:100%}}
 .srv{height:auto;padding:24px;max-width:900px;margin:auto}.srv .staff{display:grid;gap:10px;max-width:360px}.srv input,.srv select{font:inherit;width:100%;min-height:44px}.srv .code{font-size:72px;font-weight:700;letter-spacing:.12em;margin:0}.srv td,.srv th{text-align:left}
+@container (max-width:460px){.app nav button{font-size:14px;padding:4px 1px}nav i{margin-left:3px;padding:1px 5px}}
+.menu small{font-size:14px;font-weight:700;background:#fff;color:#8a1022;border-radius:6px;padding:1px 7px;align-self:flex-start}
+.wide{max-width:680px;margin:0 0 12px}.stk{display:grid;grid-template-columns:minmax(0,1fr) 88px 88px;gap:2px 8px;align-items:center;width:100%;max-width:680px;text-align:right;margin-bottom:6px}.stk b{text-align:left}.stk span{font-size:15px}.stk em{grid-column:1/-1;text-align:left;font-style:normal;font-size:14px;color:var(--bad)}.app .stk.low{border-color:var(--bad)}.headr{padding:0 15px;color:var(--dim)}
+.doc{padding:12px 16px}.doc.void{opacity:.6}.doc .head{margin:0}.row{border-top:1px solid var(--line);padding-top:4px;margin-top:8px}.row label{display:block}.two{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 @media print{body *{visibility:hidden}.paper,.paper *{visibility:visible}.paper{position:fixed;left:0;top:0;border:0}}
 
 body{display:flex;flex-direction:column;overflow:hidden}
@@ -82,7 +86,111 @@ body{display:flex;flex-direction:column;overflow:hidden}
 <div class="sim"><div role="group" aria-label="Pilih perangkat"><button data-d-btn="kasir">Kasir</button><button data-d-btn="pelayan">Pelayan</button><button data-d-btn="dapur">Dapur</button><button data-d-btn="cetak">Cetakan <span id="n-cetak"></span></button></div><div><label><input type="checkbox" id="t-internet" checked>Internet</label><label><input type="checkbox" id="t-server" checked>Server toko</label></div><small>Data contoh. PIN kasir 111111, supervisor 222222.</small></div>
 <div class="frames"><div id="d-kasir"></div><div id="d-pelayan"></div><div id="d-dapur"></div><div id="cetak"></div></div>
 <script type="module">
+// ===== web/stock.js =====
+// Stok dan resep. Stok tidak pernah ditulis langsung: selalu dihitung ulang dari semua mutasi menurut waktu.
+// Jumlah disimpan sebagai bilangan bulat per seribu satuan, supaya 0,1 + 0,2 tetap tepat.
+
+const UNITS = ['g', 'ml', 'pcs'];
+const LOCS = ['Gudang', 'Dapur'];
+/** Penjualan selalu memotong stok dari lokasi ini. */
+const SELL_FROM = 'Dapur';
+const milli = v => Math.round(v * 1000);
+const RANK = { 'recipe.save': 0, 'stock.receive': 1, 'stock.transfer': 2, jual: 3, kembali: 4, 'stock.waste': 5, 'stock.count': 6 };
+const MOVE_LABEL = { 'stock.receive': 'Barang masuk', 'stock.transfer': 'Pindah lokasi', 'stock.waste': 'Rusak atau terbuang', 'stock.count': 'Opname', jual: 'Terjual', kembali: 'Batal sebelum dimasak' };
+
+/** Membaca angka gaya Indonesia: 1.000 = seribu, 1,5 dan 1.5 = satu setengah. NaN bila tidak sah. */
+function parseQty(v) {
+  const t = String(v ?? '').trim();
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) return Number(t.replace(/\./g, '').replace(',', '.'));
+  return /^\d+([.,]\d+)?$/.test(t) ? Number(t.replace(',', '.')) : NaN;
+}
+const num = (v, d = 3) => v.toLocaleString('id-ID', { maximumFractionDigits: d });
+function fmtQty(q, unit) {
+  const big = { g: 'kg', ml: 'liter' }[unit];
+  return big && Math.abs(q) >= 1000 ? `${num(q / 1000)} ${big}` : `${num(q)} ${unit}`;
+}
+
+/** Bahan dari teks: "Nama; satuan; stok minimum; satuan beli; isi per satuan beli". */
+function parseIngredients(text, newId) {
+  const items = [], errors = [];
+  String(text).split('\n').forEach((raw, i) => {
+    if (!raw.trim()) return;
+    const [name = '', unit = '', min = '', buyUnit = '', factor = ''] = raw.split(/[;\t]/).map(x => x.trim());
+    const m = { id: newId(), name, unit: unit.toLowerCase(), min: min ? parseQty(min) : 0, buyUnit, buyFactor: buyUnit ? parseQty(factor) : 1, active: true };
+    const bad = !name || name.length > 60 ? 'nama kosong atau terlalu panjang' : !UNITS.includes(m.unit) ? 'satuan harus g, ml, atau pcs' : !(m.min >= 0) ? 'stok minimum tidak valid' : !(m.buyFactor > 0) || buyUnit.length > 30 ? 'isi per satuan beli tidak valid' : '';
+    if (bad) errors.push(`Baris ${i + 1}: ${bad}`); else items.push(m);
+  });
+  return { items, errors };
+}
+
+const cache = new WeakMap();
+/** state berasal dari fold(). Hasil disimpan per state, jadi aman dipanggil berkali-kali. */
+function stockState(state) {
+  if (cache.has(state)) return cache.get(state);
+  const cancelled = new Map(state.stockEvents.filter(e => e.type === 'stock.cancel').map(e => [e.payload.target, e.payload]));
+  const items = new Map(), recipes = new Map(), log = [], docs = [];
+  for (const e of [...state.stockEvents].sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : 1))) {
+    if (e.type === 'ingredient.save') items.set(e.payload.id, { ...e.payload, qty: items.get(e.payload.id)?.qty ?? { Gudang: 0, Dapur: 0 }, avg: 0, priced: false, moves: [] });
+    else if (e.type !== 'stock.cancel') { if (e.type !== 'recipe.save') docs.push({ ...e, cancelled: cancelled.get(e.id) }); if (!cancelled.has(e.id)) log.push({ time: e.time, id: e.id, kind: e.type, p: e.payload }); }
+  }
+  for (const t of state.tickets) for (const l of t.lines) if (l.menuId) {
+    log.push({ time: t.at, id: l.id, kind: 'jual', l, t });
+    // Item yang sudah mulai dimasak tidak mengembalikan stok; nilainya menjadi bahan terbuang.
+    l.wasted = l.status === 'void' && l.startedAt <= l.voidedAt;
+    if (l.status === 'void' && !l.wasted) log.push({ time: Math.max(l.voidedAt, t.at), id: l.id, kind: 'kembali', l, t });
+  }
+  log.sort((a, b) => a.time - b.time || RANK[a.kind] - RANK[b.kind] || (a.id < b.id ? -1 : 1));
+
+  const s = { losses: [], variances: [], purchases: [], noRecipe: new Set(), recipes, docs: docs.reverse() };
+  const move = (g, loc, q, m, note) => { g.qty[loc] += q; g.moves.push({ time: m.time, kind: m.kind, loc, q: q / 1000, note }); if (g.moves.length > 400) g.moves.splice(0, 200); };
+  for (const m of log) {
+    const { p, l } = m;
+    if (m.kind === 'recipe.save') recipes.set(p.menuId, p.lines);
+    else if (m.kind === 'jual') {
+      const r = recipes.get(l.menuId); l.cogs = 0; l.used = [];
+      if (!r?.length) { s.noRecipe.add(l.menuId); l.noRecipe = true; continue; }
+      for (const x of r) { const g = items.get(x.id); if (!g) continue; const q = milli(x.qty) * l.qty; move(g, SELL_FROM, -q, m, `${m.t.number}, ${l.qty} × ${l.name}`); l.used.push([g, q]); l.cogs += q * g.avg / 1000; if (!g.priced) l.noCost = true; }
+      if (l.wasted) s.losses.push({ time: l.voidedAt, name: `${l.qty} × ${l.name}`, reason: l.voidReason || 'dibatalkan setelah dimasak', value: l.cogs });
+    }
+    else if (m.kind === 'kembali') for (const [g, q] of l.used ?? []) move(g, SELL_FROM, q, m, `${m.t.number}, ${l.name}`);
+    else for (const x of p.lines) {
+      const g = items.get(x.id); if (!g) continue;
+      const q = milli(x.qty);
+      if (m.kind === 'stock.receive') {
+        // Stok minus tidak ikut membobot harga rata-rata.
+        const had = Math.max(0, g.qty.Gudang + g.qty.Dapur);
+        g.avg = (had * g.avg + x.cost * 1000) / (had + q); g.priced = true;
+        move(g, p.loc, q, m, p.supplier); s.purchases.push({ time: m.time, value: x.cost });
+      } else if (m.kind === 'stock.transfer') { move(g, p.from, -q, m, `ke ${p.to}`); move(g, p.to, q, m, `dari ${p.from}`); }
+      else if (m.kind === 'stock.waste') { move(g, p.loc, -q, m, p.reason); s.losses.push({ time: m.time, name: `${g.name}, ${fmtQty(x.qty, g.unit)}`, reason: p.reason, value: q * g.avg / 1000 }); }
+      else if (m.kind === 'stock.count') { const d = q - g.qty[p.loc]; if (d) { move(g, p.loc, d, m, p.reason); s.variances.push({ time: m.time, name: g.name, unit: g.unit, loc: p.loc, q: d / 1000, value: d * g.avg / 1000 }); } }
+    }
+  }
+  for (const g of items.values()) { g.total = (g.qty.Gudang + g.qty.Dapur) / 1000; g.value = Math.max(0, g.total) * g.avg; g.qty = { Gudang: g.qty.Gudang / 1000, Dapur: g.qty.Dapur / 1000 }; g.low = g.active && (g.total <= g.min || g.qty.Dapur < 0 || g.qty.Gudang < 0); }
+  s.items = [...items.values()].sort((a, b) => a.name.localeCompare(b.name, 'id'));
+  s.byId = items;
+  /** Sisa porsi dari stok dapur, atau null bila menu belum punya resep. */
+  s.portions = id => { const r = (recipes.get(id) ?? []).filter(x => items.has(x.id)); return r.length ? Math.max(0, Math.min(...r.map(x => Math.floor(milli(items.get(x.id).qty.Dapur) / milli(x.qty))))) : null; };
+  s.recipeCost = id => (recipes.get(id) ?? []).reduce((a, x) => a + x.qty * (items.get(x.id)?.avg ?? 0), 0);
+  cache.set(state, s);
+  return s;
+}
+
+/** Laba kotor per menu untuk pesanan antara dua waktu. Penjualan sudah dikurangi diskon, belum termasuk pajak. */
+function profit(state, from, to = Infinity) {
+  const s = stockState(state), rows = new Map(), inside = x => x.time >= from && x.time < to, sum = a => a.filter(inside).reduce((t, x) => t + x.value, 0);
+  for (const t of state.tickets) if (t.at >= from && t.at < to) for (const l of t.lines) if (l.status !== 'void') {
+    const o = state.orders.get(t.orderId), k = l.menuId ?? l.name, r = rows.get(k) ?? { name: l.name, qty: 0, sales: 0, cogs: 0, noRecipe: false, noCost: false };
+    r.qty += l.qty; r.sales += l.price * l.qty * (1 - (o?.subtotal ? o.discount / o.subtotal : 0)); r.cogs += l.cogs ?? 0; r.noRecipe ||= !l.menuId || !!l.noRecipe; r.noCost ||= !!l.noCost;
+    rows.set(k, r);
+  }
+  const list = [...rows.values()].sort((a, b) => b.sales - a.sales), add = k => list.reduce((a, r) => a + r[k], 0);
+  return { rows: list, sales: add('sales'), cogs: add('cogs'), loss: sum(s.losses), variance: sum(s.variances), bought: sum(s.purchases), losses: s.losses.filter(inside), variances: s.variances.filter(inside), incomplete: list.some(r => r.noRecipe || r.noCost) };
+}
+
 // ===== web/core.js =====
+
+
 // Aturan bisnis yang dipakai bersama oleh PWA, server toko, dan demo.
 // Semua perubahan adalah event. Keadaan toko = hasil fold() dari semua event.
 
@@ -106,6 +214,7 @@ const ROLE_EVENTS = {
   kasir: null, // semua jenis
   pelayan: ['order.open', 'kitchen.send', 'line.status', 'line.void', 'receipt.print', 'order.move', 'order.merge'],
   dapur: ['line.status'],
+  gudang: ['ingredient.save', 'stock.receive', 'stock.transfer', 'stock.waste', 'stock.count', 'stock.cancel'],
 };
 
 /** PIN karyawan disimpan sebagai PBKDF2, supaya persetujuan bisa diperiksa di perangkat saat offline. */
@@ -134,7 +243,16 @@ const approved = p => isStr(p.approvedBy, 60) && isStr(p.reason);
 const names = (a, max) => Array.isArray(a) && a.length <= max && a.every(x => isStr(x, 20)) && new Set(a).size === a.length;
 const isItem = m => m && isStr(m.id, 64) && isStr(m.name, 60) && isMoney(m.price) && isStr(m.cat, 30) && STATIONS.includes(m.station) && typeof m.active === 'boolean';
 const isTax = t => typeof t === 'number' && t >= 0 && t <= 100;
+const isQty = (q, min) => typeof q === 'number' && Number.isFinite(q) && q >= min && q <= 1e9;
+const isStock = (ls, min = 0.001, least = 1) => Array.isArray(ls) && ls.length >= least && ls.length <= 500 && ls.every(l => l && isStr(l.id, 64) && isQty(l.qty, min)) && new Set(ls.map(l => l.id)).size === ls.length;
 const RULES = {
+  'ingredient.save': p => (isStr(p.id, 64) && isStr(p.name, 60) && UNITS.includes(p.unit) && isQty(p.min, 0) && typeof p.buyUnit === 'string' && p.buyUnit.length <= 30 && isQty(p.buyFactor, 0.001) && typeof p.active === 'boolean' && isStr(p.approvedBy, 60)) || 'bahan tidak valid',
+  'recipe.save': p => (isStr(p.menuId, 64) && isStock(p.lines, 0.001, 0) && isStr(p.approvedBy, 60)) || 'resep tidak valid',
+  'stock.receive': p => (LOCS.includes(p.loc) && isStr(p.supplier, 60) && isStock(p.lines) && p.lines.every(l => isMoney(l.cost))) || 'barang masuk tidak valid',
+  'stock.transfer': p => (LOCS.includes(p.from) && LOCS.includes(p.to) && p.from !== p.to && isStock(p.lines)) || 'pindah lokasi tidak valid',
+  'stock.waste': p => (LOCS.includes(p.loc) && isStock(p.lines) && approved(p)) || 'barang rusak tidak valid',
+  'stock.count': p => (LOCS.includes(p.loc) && isStock(p.lines, 0) && approved(p)) || 'opname tidak valid',
+  'stock.cancel': p => (isStr(p.target, 64) && approved(p)) || 'pembatalan tidak valid',
   'item.save': p => (isItem(p) && isStr(p.approvedBy, 60)) || 'menu tidak valid',
   'menu.replace': p => (Array.isArray(p.items) && p.items.length > 0 && p.items.length <= 500 && p.items.every(isItem) && isStr(p.approvedBy, 60)) || 'daftar menu tidak valid',
   'settings.save': p => (isStr(p.name, 40) && typeof p.address === 'string' && p.address.length <= 120 && isTax(p.taxPct) && names(p.tables, 200)
@@ -145,7 +263,7 @@ const RULES = {
   'shift.close': p => (isMoney(p.cash) && p.terminals && typeof p.terminals === 'object' && Object.values(p.terminals).every(isMoney)) || 'hasil hitung tidak valid',
   'order.open': p => (isStr(p.number, 40) && (p.table === null || isStr(p.table, 20)) && isTax(p.taxPct)) || 'data order tidak valid',
   'kitchen.send': p => (Array.isArray(p.lines) && p.lines.length > 0 && p.lines.length <= 100 && p.lines.every(l =>
-    isStr(l.id, 64) && isStr(l.name) && isMoney(l.price) && Number.isSafeInteger(l.qty) && l.qty > 0 && l.qty <= 999)) || 'isi pesanan tidak valid',
+    isStr(l.id, 64) && (l.menuId === undefined || isStr(l.menuId, 64)) && isStr(l.name) && isMoney(l.price) && Number.isSafeInteger(l.qty) && l.qty > 0 && l.qty <= 999)) || 'isi pesanan tidak valid',
   'line.status': p => (isStr(p.lineId, 64) && STATUS.includes(p.status)) || 'status tidak valid',
   'line.void': p => isStr(p.lineId, 64) || 'item tidak valid',
   'order.discount': p => (isMoney(p.amount) && approved(p)) || 'diskon tidak valid',
@@ -171,17 +289,18 @@ function validate(ev) {
 // Event bisa tiba tidak berurutan (misalnya setelah server toko diganti),
 // jadi pembuka diproses lebih dulu, lalu item, lalu sisanya.
 const PASS = { 'shift.open': 0, 'order.open': 0, 'kitchen.send': 1 };
+const STOCK = /^(stock|ingredient|recipe)\./;
 const CONFIG = ['item.save', 'menu.replace', 'settings.save'];
 const byTime = (a, b) => a.time - b.time || (a.id < b.id ? -1 : 1);
 
 function fold(events) {
-  const s = { orders: new Map(), shifts: new Map(), tickets: [], issues: [], approvals: [], store: STORE, tables: TABLES, terminals: TERMINALS };
+  const s = { orders: new Map(), shifts: new Map(), tickets: [], issues: [], approvals: [], stockEvents: [], store: STORE, tables: TABLES, terminals: TERMINALS };
   const conf = [], links = [];
   const seen = new Set();
   const passes = [[], [], []];
   for (const e of events) if (!e.rejected && !seen.has(e.id)) {
     seen.add(e.id);
-    (CONFIG.includes(e.type) ? conf : e.type === 'order.move' || e.type === 'order.merge' ? links : passes[PASS[e.type] ?? 2]).push(e);
+    (CONFIG.includes(e.type) ? conf : STOCK.test(e.type) ? s.stockEvents : e.type === 'order.move' || e.type === 'order.merge' ? links : passes[PASS[e.type] ?? 2]).push(e);
     if (e.payload.approvedBy && e.payload.reason) s.approvals.push(e);
   }
   // Pengaturan: perubahan terakhir menurut waktu yang berlaku, per menu.
@@ -211,7 +330,7 @@ function fold(events) {
       for (const l of p.lines) if (!lines.has(l.id)) { const x = { ...l, status: 'queued' }; lines.set(l.id, x); o.lines.push(x); t.lines.push(x); }
       s.tickets.push(t);
     }
-    else if (e.type === 'line.status') { const l = lines.get(p.lineId); if (l && l.status !== 'void' && STATUS.indexOf(p.status) > STATUS.indexOf(l.status)) l.status = p.status; }
+    else if (e.type === 'line.status') { const l = lines.get(p.lineId); if (l && p.status !== 'queued') l.startedAt = Math.min(l.startedAt ?? Infinity, e.time); if (l && l.status !== 'void' && STATUS.indexOf(p.status) > STATUS.indexOf(l.status)) l.status = p.status; }
     else if (e.type === 'line.void') { const l = lines.get(p.lineId); if (l && l.status !== 'void') Object.assign(l, { status: 'void', voidedAt: e.time, voidReason: p.reason, voidedBy: p.approvedBy }); }
     else if (e.type === 'order.discount') o.disc.set(e.entityId, p);
     else if (e.type === 'order.refund') { const r = { id: e.id, at: e.time, deviceId: e.deviceId, orderId: o.id, ...p, amount: -p.amount, refund: true }; o.payments.push(r); s.shifts.get(p.shiftId)?.payments.push(r); }
@@ -282,7 +401,7 @@ function shiftReport(sh, state) {
 
 /** Persetujuan supervisor selama satu shift. */
 const shiftApprovals = (sh, state) => state.approvals.filter(e => e.deviceId === sh.deviceId && e.time >= sh.openedAt && e.time <= (sh.closed?.at ?? Infinity));
-const APPROVAL_LABEL = { 'line.void': 'Batal item', 'order.discount': 'Diskon', 'order.refund': 'Pengembalian', 'cash.move': 'Kas' };
+const APPROVAL_LABEL = { 'line.void': 'Batal item', 'order.discount': 'Diskon', 'order.refund': 'Pengembalian', 'cash.move': 'Kas', 'stock.waste': 'Barang rusak', 'stock.count': 'Opname', 'stock.cancel': 'Batal mutasi stok' };
 
 // ---- Cetak ----
 const wrap = (t, w) => {
@@ -491,15 +610,131 @@ class Sync {
   }
 }
 
+// ===== web/stock-ui.js =====
+// Tampilan stok, resep, dan laporan laba kotor.
+
+
+
+/** h berisi alat dari app.js: ui, esc, money, ask, toast, sync, root, state(), unlocked(), pinField, saveUi. */
+function stockUi(h) {
+  const { ui, esc, toast, sync } = h, st = () => stockState(h.state());
+  const when = t => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const active = () => st().items.filter(i => i.active);
+  const back = go => `<div class="acts"><button type="button" data-a="close">Kembali</button><button class="go">${go}</button></div>`;
+  const locks = html => h.unlocked() ? html() : `<form class="card narrow" data-f="unlock"><h2>Khusus supervisor</h2><p>Resep, harga bahan, dan laba hanya terlihat dengan PIN supervisor.</p>${h.pinField}<button class="go">Buka</button></form>`;
+  const TABS = { stok: 'Stok', resep: 'Resep', laba: 'Laba', riwayat: 'Riwayat' };
+
+  function view() {
+    const tab = TABS[ui.stab] ? ui.stab : 'stok';
+    return `<div class="tabs">${Object.entries(TABS).map(([k, v]) => `<button data-a="stab:${k}" aria-pressed="${tab === k}">${v}</button>`).join('')}</div>${{ stok: stockView, resep: () => locks(recipeView), laba: () => locks(profitView), riwayat: historyView }[tab]()}`;
+  }
+  function stockView() {
+    const items = active(), low = items.filter(i => i.low);
+    if (!items.length) return `<section class="card"><h2>Belum ada bahan</h2><p>Masukkan bahan baku dulu, lalu catat stok awal lewat Barang masuk. Setelah itu isi resep supaya stok terpotong saat berjualan.</p><div class="acts"><button class="go" data-a="ing:">Tambah bahan</button><button data-a="ingBulk">Tempel daftar bahan</button></div></section>`;
+    const row = i => `<button class="stk ${i.low ? 'low' : ''}" data-a="card:${esc(i.id)}"><b>${esc(i.name)}</b><span class="num">${fmtQty(i.qty.Gudang, i.unit)}</span><span class="num">${fmtQty(i.qty.Dapur, i.unit)}</span>${i.low ? `<em>${i.qty.Dapur < 0 || i.qty.Gudang < 0 ? 'Minus. Catat barang masuk, pindah lokasi, atau opname.' : `Di bawah minimum ${fmtQty(i.min, i.unit)}`}</em>` : ''}</button>`;
+    return `<div class="acts wide"><button class="go" data-a="doc:receive">Barang masuk</button><button data-a="doc:transfer">Pindah lokasi</button><button data-a="doc:waste">Rusak</button><button data-a="count">Opname</button></div>
+      <div class="stk headr"><b>Bahan</b><span>Gudang</span><span>Dapur</span></div>${[...low, ...items.filter(i => !i.low)].map(row).join('')}
+      <div class="acts wide"><button data-a="ing:">Tambah bahan</button><button data-a="ingBulk">Tempel daftar bahan</button></div>`;
+  }
+  function recipeView() {
+    const s = st(), menu = h.state().menu.filter(m => m.active);
+    return `<p class="hint">Resep baru berlaku untuk penjualan sesudahnya. Penjualan lama memakai resep lama.</p>${menu.map(m => { const r = s.recipes.get(m.id), c = s.recipeCost(m.id); return `<button class="ord" data-a="recipe:${esc(m.id)}"><b>${esc(m.name)}</b><span>${r?.length ? `HPP ${rp(c)}, laba kotor ${m.price ? Math.round((1 - c / m.price) * 100) : 0}%` : 'Belum ada resep'}</span><b class="num">${rp(m.price)}</b></button>`; }).join('')}`;
+  }
+  const DAYS = { 1: 'Hari ini', 7: '7 hari', 30: '30 hari' };
+  function profitView() {
+    const d = DAYS[ui.days] ? Number(ui.days) : 1, a = new Date(); a.setHours(0, 0, 0, 0); a.setDate(a.getDate() - d + 1);
+    const p = profit(h.state(), a.getTime()), net = p.sales - p.cogs - p.loss + p.variance;
+    const list = (title, xs, f) => xs.length ? `<h2 class="sub">${title}</h2><ul class="lines">${xs.slice(-20).reverse().map(f).join('')}</ul>` : '';
+    return `<div class="tabs">${Object.entries(DAYS).map(([k, v]) => `<button data-a="days:${k}" aria-pressed="${d === Number(k)}">${v}</button>`).join('')}</div>
+      ${p.incomplete ? '<p class="alert">Laba di bawah terlalu tinggi, karena ada menu tanpa resep atau bahan tanpa harga beli. Menu itu bertanda *.</p>' : ''}
+      <section class="card"><h2>Laba kotor</h2><p class="big">${rp(net)}</p><dl><dt>Penjualan setelah diskon, sebelum pajak</dt><dd>${rp(p.sales)}</dd><dt>HPP bahan</dt><dd>${rp(-p.cogs)}</dd><dt>Bahan terbuang</dt><dd>${rp(-p.loss)}</dd><dt>Selisih opname</dt><dd>${rp(p.variance)}</dd></dl><p class="hint">Belum dikurangi gaji, sewa, dan biaya lain. Belanja bahan pada periode ini ${rp(p.bought)}.</p></section>
+      <section class="card">${p.rows.length ? `<div class="scroll"><table><thead><tr><th>Menu<th>Terjual<th>HPP<th>Laba</tr></thead>${p.rows.map(r => `<tr><td>${esc(r.name)}${r.noRecipe || r.noCost ? ' *' : ''}<td>${r.qty}<td>${rp(r.cogs)}<td>${rp(r.sales - r.cogs)}</tr>`).join('')}</table></div>` : '<p class="empty">Belum ada penjualan pada periode ini.</p>'}${list('Bahan terbuang', p.losses, x => `<li><div class="name"><b>${esc(x.name)}</b><span>${when(x.time)}, ${esc(x.reason)}</span></div><span class="num">${rp(x.value)}</span></li>`)}${list('Selisih opname', p.variances, x => `<li><div class="name"><b>${esc(x.name)}</b><span>${when(x.time)}, ${x.loc}, ${x.q > 0 ? '+' : ''}${fmtQty(x.q, x.unit)}</span></div><span class="num">${rp(x.value)}</span></li>`)}</section>`;
+  }
+  function historyView() {
+    const s = st(), docs = s.docs.slice(0, 50);
+    return docs.map(d => `<div class="card doc ${d.cancelled ? 'void' : ''}"><div class="head"><b>${MOVE_LABEL[d.type]}${d.payload.supplier ? ', ' + esc(d.payload.supplier) : ''}</b>${d.cancelled ? `<span>Dibatalkan, ${esc(d.cancelled.reason)}</span>` : `<button class="link" data-a="cancelDoc:${esc(d.id)}">Batalkan</button>`}</div><p class="hint">${when(d.time)}, ${d.payload.loc ? esc(d.payload.loc) : `${esc(d.payload.from)} ke ${esc(d.payload.to)}`}${d.payload.approvedBy ? `, ${esc(d.payload.approvedBy)}` : ''}</p>${d.payload.lines.map(l => { const g = s.byId.get(l.id); return `<div>${esc(g?.name ?? 'Bahan dihapus')}, ${fmtQty(l.qty, g?.unit ?? '')}</div>`; }).join('')}</div>`).join('') || '<p class="empty">Belum ada mutasi stok.</p>';
+  }
+
+  // ---- Dialog ----
+  const DOC = { receive: ['Barang masuk', 'Simpan barang masuk'], transfer: ['Pindah lokasi', 'Pindahkan'], waste: ['Barang rusak atau terbuang', 'Lanjut ke persetujuan'], recipe: ['Resep', 'Simpan resep'] };
+  const per = (i, k) => k === 'receive' && i.buyUnit ? `${i.buyUnit} isi ${fmtQty(i.buyFactor, i.unit)}` : i.unit;
+  const rowsHtml = k => ui.dialog.rows.map((r, n) => `<div class="row"><label for="r${n}">Bahan</label><select id="r${n}" data-k="id"><option value="">Pilih bahan</option>${active().map(i => `<option value="${esc(i.id)}" ${i.id === r.id ? 'selected' : ''}>${esc(i.name)} (${esc(per(i, k))})</option>`).join('')}</select><div class="two"><div><label for="q${n}">Jumlah</label><input id="q${n}" data-k="qty" inputmode="decimal" autocomplete="off" value="${esc(r.qty)}"></div>${k === 'receive' ? `<div><label for="c${n}">Total harga beli</label><input id="c${n}" data-k="cost" inputmode="numeric" autocomplete="off" data-money value="${esc(r.cost)}"></div>` : ''}</div></div>`).join('') + '<button type="button" data-a="addRow">Tambah baris</button>';
+  const locSelect = (id, name, v, label) => `<label for="${id}">${label}</label><select id="${id}" name="${name}">${LOCS.map(l => `<option ${l === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const dialogs = {
+    doc: () => { const k = ui.dialog.kind, [t, go] = DOC[k], hd = ui.dialog.head ?? {}; return `<form data-f="doc"><h2>${t}${k === 'recipe' ? ' ' + esc(ui.dialog.name) : ''}</h2>${k === 'recipe' ? '<p>Bahan untuk satu porsi.</p>' : ''}${k === 'receive' ? `<label for="sp">Pemasok</label><input id="sp" name="supplier" maxlength="60" autocomplete="off" value="${esc(hd.supplier)}" required>${locSelect('lc', 'loc', hd.loc ?? ui.loc ?? 'Gudang', 'Masuk ke')}` : k === 'waste' ? locSelect('lc', 'loc', hd.loc ?? SELL_FROM, 'Lokasi') : k === 'transfer' ? locSelect('lf', 'from', hd.from ?? 'Gudang', 'Dari') + '<p class="hint">Dipindah ke lokasi lainnya.</p>' : ''}${rowsHtml(k)}${back(go)}</form>`; },
+    ing: () => { const i = ui.dialog.item; return `<form data-f="ing"><h2>${i.id ? 'Ubah bahan' : 'Tambah bahan'}</h2><label for="g-n">Nama</label><input id="g-n" name="name" maxlength="60" autocomplete="off" value="${esc(i.name)}" required>${i.id ? `<p class="hint">Satuan ${esc(i.unit)}. Satuan tidak bisa diubah, karena resep dan stok lama memakainya.</p>` : `<label for="g-u">Satuan di resep</label><select id="g-u" name="unit"><option value="g">gram</option><option value="ml">mililiter</option><option value="pcs">buah (pcs)</option></select>`}<label for="g-m">Stok minimum, dalam satuan resep</label><input id="g-m" name="min" inputmode="decimal" value="${esc(i.min ?? 0)}" required><label for="g-b">Satuan beli, bila berbeda</label><input id="g-b" name="buyUnit" maxlength="30" autocomplete="off" placeholder="Contoh: karung" value="${esc(i.buyUnit)}"><label for="g-f">Isi per satuan beli, dalam satuan resep</label><input id="g-f" name="buyFactor" inputmode="decimal" placeholder="Contoh: 25.000" value="${i.buyUnit ? esc(i.buyFactor) : ''}"><label class="check"><input type="checkbox" id="g-a" name="active" ${i.active === false ? '' : 'checked'}> Masih dipakai</label>${back('Simpan')}</form>`; },
+    ingBulk: () => `<form data-f="ingBulk"><h2>Tempel daftar bahan</h2><p>Satu baris per bahan: nama; satuan (g, ml, pcs); stok minimum; satuan beli; isi. Dua kolom terakhir boleh kosong. Nama yang sudah ada dilewati.</p><label for="ib">Daftar bahan</label><textarea id="ib" name="text" rows="8" required placeholder="Beras; g; 5.000; karung; 25.000\nTelur; pcs; 30"></textarea>${back('Tambahkan')}</form>`,
+    count: () => `<form data-f="count"><h2>Opname</h2>${locSelect('cl', 'loc', SELL_FROM, 'Lokasi yang dihitung')}<p class="hint">Isi hasil hitung fisik. Kosongkan bahan yang tidak dihitung. Stok sistem sengaja tidak ditampilkan. Lakukan saat tidak ada penjualan, supaya selisihnya benar.</p>${active().map(i => `<label for="n-${esc(i.id)}">${esc(i.name)} (${esc(i.unit)})</label><input id="n-${esc(i.id)}" name="${esc(i.id)}" inputmode="decimal" autocomplete="off">`).join('')}${back('Lanjut ke persetujuan')}</form>`,
+    card: () => { const i = st().byId.get(ui.dialog.id); return `<h2>${esc(i.name)}</h2><dl><dt>Gudang</dt><dd>${fmtQty(i.qty.Gudang, i.unit)}</dd><dt>Dapur</dt><dd>${fmtQty(i.qty.Dapur, i.unit)}</dd>${h.unlocked() ? `<dt>Harga rata-rata</dt><dd>${rp(i.avg * (i.unit === 'pcs' ? 1 : 1000))} per ${{ g: 'kg', ml: 'liter', pcs: 'pcs' }[i.unit]}</dd><dt>Nilai stok</dt><dd>${rp(i.value)}</dd>` : ''}</dl><ul class="lines">${i.moves.slice(-40).reverse().map(m => `<li><div class="name"><b>${MOVE_LABEL[m.kind]}</b><span>${when(m.time)}, ${m.loc}${m.note ? ', ' + esc(m.note) : ''}</span></div><span class="num">${m.q > 0 ? '+' : ''}${fmtQty(m.q, i.unit)}</span></li>`).join('') || '<li class="empty">Belum ada mutasi.</li>'}</ul><div class="acts"><button data-a="ing:${esc(i.id)}">Ubah bahan</button><button data-a="close">Tutup</button></div>`; },
+  };
+
+  // ---- Aksi ----
+  const read = () => [...h.root.querySelectorAll('.dialog .row')].map(r => Object.fromEntries([...r.querySelectorAll('[data-k]')].map(x => [x.dataset.k, x.value])));
+  const blank = () => ({ id: '', qty: '', cost: '' });
+  function lines(k) {
+    const out = [];
+    for (const r of read()) {
+      if (!r.id && !r.qty && !r.cost) continue;
+      const g = st().byId.get(r.id), q = parseQty(r.qty);
+      if (!g) throw new Error('Pilih bahan di setiap baris.'); if (!(q > 0)) throw new Error(`Jumlah ${g.name} tidak valid.`);
+      if (out.some(x => x.id === g.id)) throw new Error(`${g.name} tertulis dua kali. Gabungkan jadi satu baris.`);
+      if (k === 'receive' && !r.cost) throw new Error(`Isi harga beli ${g.name}. Tulis 0 bila gratis.`);
+      out.push({ id: g.id, qty: Math.round(q * (k === 'receive' && g.buyUnit ? g.buyFactor : 1) * 1000) / 1000, ...(k === 'receive' && { cost: h.money(r.cost) }) });
+      if (!(out.at(-1).qty > 0)) throw new Error(`Jumlah ${g.name} terlalu kecil.`);
+    }
+    if (!out.length && k !== 'recipe') throw new Error('Isi minimal satu bahan.');
+    return out;
+  }
+  /** Perubahan data induk memakai supervisor yang sudah membuka kunci, atau meminta PIN. */
+  const master = (title, commit) => { const by = h.unlocked(); if (by) return commit(by); h.ask(title, ok => commit(ok.approvedBy)); };
+  const save = async (type, payload, msg) => { await sync.commit([{ type, entityId: 'stok', payload }]); ui.dialog = null; toast(msg); };
+  const A = {
+    stab: t => { ui.stab = t; h.saveUi(); }, days: d => { ui.days = d; },
+    ing: id => { ui.dialog = { type: 'ing', item: st().byId.get(id) ?? { name: '', buyUnit: '' } }; }, ingBulk: () => { ui.dialog = { type: 'ingBulk' }; },
+    card: id => { ui.dialog = { type: 'card', id }; }, count: () => { ui.dialog = { type: 'count' }; },
+    doc: kind => { ui.dialog = { type: 'doc', kind, rows: [blank()] }; }, addRow: () => { const f = Object.fromEntries(new FormData(h.root.querySelector('.dialog form'))); ui.dialog.head = f; ui.dialog.rows = [...read(), blank()]; },
+    recipe: id => { const r = st().recipes.get(id) ?? []; ui.dialog = { type: 'doc', kind: 'recipe', menuId: id, name: h.state().menu.find(m => m.id === id).name, rows: [...r.map(x => ({ id: x.id, qty: String(x.qty).replace('.', ',') })), blank()] }; },
+    cancelDoc: id => h.ask('Batalkan mutasi stok', ok => sync.commit([{ type: 'stock.cancel', entityId: 'stok', payload: { target: id, ...ok } }])),
+  };
+  const F = {
+    ing: async f => {
+      const old = ui.dialog.item, name = String(f.get('name')).trim(), min = parseQty(f.get('min')), buyUnit = String(f.get('buyUnit')).trim(), buyFactor = buyUnit ? parseQty(f.get('buyFactor')) : 1;
+      if (!name) throw new Error('Isi nama bahan.'); if (!(min >= 0)) throw new Error('Stok minimum tidak valid.'); if (!(buyFactor > 0)) throw new Error('Isi per satuan beli tidak valid.');
+      if (st().items.some(i => i.id !== old.id && i.name.toLowerCase() === name.toLowerCase())) throw new Error('Nama bahan itu sudah ada.');
+      const p = { id: old.id ?? newId(), name, unit: old.unit ?? f.get('unit'), min, buyUnit, buyFactor, active: f.has('active') };
+      await master('Simpan bahan', by => save('ingredient.save', { ...p, approvedBy: by }, 'Bahan disimpan.'));
+    },
+    ingBulk: async f => {
+      const { items, errors } = parseIngredients(f.get('text'), newId); if (errors.length) throw new Error(errors.slice(0, 3).join('. '));
+      const seen = new Set(st().items.map(i => i.name.toLowerCase())), add = items.filter(i => !seen.has(i.name.toLowerCase()) && seen.add(i.name.toLowerCase())); if (!add.length) throw new Error('Tidak ada bahan baru.');
+      await master(`Tambah ${add.length} bahan`, async by => { await sync.commit(add.map(i => ({ type: 'ingredient.save', entityId: 'stok', payload: { ...i, approvedBy: by } }))); ui.dialog = null; toast(`${add.length} bahan ditambahkan.`); });
+    },
+    doc: async f => {
+      const k = ui.dialog.kind, ls = lines(k), { menuId } = ui.dialog;
+      if (k === 'recipe') return master('Simpan resep', by => save('recipe.save', { menuId, lines: ls, approvedBy: by }, 'Resep disimpan.'));
+      if (k === 'receive') { ui.loc = f.get('loc'); const supplier = String(f.get('supplier')).trim(); if (!supplier) throw new Error('Isi pemasok.'); return save('stock.receive', { loc: ui.loc, supplier, lines: ls }, 'Barang masuk dicatat.'); }
+      if (k === 'transfer') { const from = f.get('from'); return save('stock.transfer', { from, to: LOCS.find(l => l !== from), lines: ls }, 'Stok dipindah.'); }
+      const loc = f.get('loc'); h.ask('Catat barang rusak', ok => save('stock.waste', { loc, lines: ls, ...ok }, 'Barang rusak dicatat.'));
+    },
+    count: async f => {
+      const loc = f.get('loc'), ls = active().filter(i => String(f.get(i.id)).trim()).map(i => { const qty = parseQty(f.get(i.id)); if (!(qty >= 0)) throw new Error(`Hasil hitung ${i.name} tidak valid.`); return { id: i.id, qty }; });
+      if (!ls.length) throw new Error('Isi minimal satu bahan.');
+      h.ask(`Opname ${loc}, ${ls.length} bahan`, ok => save('stock.count', { loc, lines: ls, ...ok }, 'Opname dicatat. Lihat selisih di Laba.'));
+    },
+  };
+  return { view, dialogs, A, F, portions: id => st().portions(id), lowCount: () => active().filter(i => i.low).length };
+}
+
 // ===== web/app.js =====
 // Tampilan kasir, pelayan, dan dapur. Dipakai PWA dan halaman demo.
+
 
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const hm = t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 const money = v => Number(String(v ?? '').replace(/\D/g, ''));
-const VIEWS = { jual: 'Jual', order: 'Order', dapur: 'Dapur', shift: 'Shift', atur: 'Atur' };
-const ROLES = { kasir: ['jual', 'order', 'dapur', 'shift', 'atur'], pelayan: ['jual', 'order', 'dapur'], dapur: ['dapur'] };
+const VIEWS = { jual: 'Jual', order: 'Order', dapur: 'Dapur', shift: 'Shift', stok: 'Stok', atur: 'Atur' };
+const ROLES = { kasir: ['jual', 'order', 'dapur', 'shift', 'stok', 'atur'], pelayan: ['jual', 'order', 'dapur'], dapur: ['dapur'], gudang: ['stok'] };
 const NEXT = { queued: 'Mulai masak', cooking: 'Tandai siap', ready: 'Antar' };
 
 /** ctx: { db, sync, api, device, saveDevice(d), pair(code,name), canPrint, warn } */
@@ -513,7 +748,7 @@ async function mount(root, ctx) {
   const R = Object.fromEntries([...root.querySelectorAll('[data-r]')].map(e => [e.dataset.r, e]));
   const toastEl = root.querySelector('.toast');
 
-  const saveUi = () => db.set('ui', { view: ui.view, cat: ui.cat, cart: ui.cart, table: ui.table, orderId: ui.orderId, station: ui.station }).catch(() => {});
+  const saveUi = () => db.set('ui', { view: ui.view, cat: ui.cat, cart: ui.cart, table: ui.table, orderId: ui.orderId, station: ui.station, stab: ui.stab }).catch(() => {});
   const myShift = () => [...state.shifts.values()].filter(s => s.deviceId === ctx.device.id && !s.closed).at(-1);
   const order = () => state.orders.get(ui.orderId);
   function toast(t, bad) { toastEl.textContent = t; toastEl.className = 'toast' + (bad ? ' bad' : ''); toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, bad ? 6000 : 3000); }
@@ -522,16 +757,19 @@ async function mount(root, ctx) {
   function put(el, html) {
     if (el._h === html) return;
     const id = el.contains(document.activeElement) ? document.activeElement.id : '';
+    // Isian yang sedang diketik di layar utama dipertahankan saat data baru masuk.
+    const typed = el !== R.main ? [] : [...el.querySelectorAll('form [id]')].filter(x => x.type === 'checkbox' ? x.checked !== x.defaultChecked : 'defaultValue' in x && x.value !== x.defaultValue).map(x => [x.id, x.form.dataset.f, x.value, x.checked]);
     const tops = [...el.querySelectorAll('[data-s]')].map(x => x.scrollTop);
     el.innerHTML = el._h = html;
     el.querySelectorAll('[data-s]').forEach((x, i) => { x.scrollTop = tops[i] ?? 0; });
+    for (const [i, f, v, c] of typed) { const x = el.querySelector('#' + CSS.escape(i)); if (x?.form?.dataset.f === f) { x.value = v; if (x.type === 'checkbox') x.checked = c; } }
     if (id) root.querySelector('#' + CSS.escape(id))?.focus();
   }
   function render() {
     // Jangan mengganti tombol yang sedang ditekan, supaya ketukan tidak hilang saat data masuk.
     if (pressed) return;
     if (dirty) { state = fold(sync.list()); dirty = false; refresh(); }
-    put(R.top, topBar()); put(R.nav, nav()); put(R.main, { jual: menuView, order: ordersView, dapur: kitchenView, shift: shiftView, atur: settingsView }[ui.view]());
+    put(R.top, topBar()); put(R.nav, nav()); put(R.main, { jual: menuView, order: ordersView, dapur: kitchenView, shift: shiftView, atur: settingsView, stok: stock.view }[ui.view]());
     const side = ui.view === 'jual' ? cartView() : ui.view === 'order' ? orderView() : '';
     put(R.side, side); R.side.hidden = !side; R.side.className = ui.sheet ? 'open' : '';
     put(R.dlg, ui.dialog ? `<div class="veil" data-a="close"></div><section class="dialog" role="dialog" aria-modal="true" data-s>${dialogs[ui.dialog.type]()}</section>` : '');
@@ -562,18 +800,20 @@ async function mount(root, ctx) {
   function nav() {
     const active = state.tickets.reduce((a, t) => a + t.lines.filter(l => l.status === 'queued' || l.status === 'cooking').length, 0);
     const vs = ROLES[ctx.device.role]; if (vs.length < 2) return '';
-    return vs.map(v => `<button data-a="view:${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${VIEWS[v]}${v === 'dapur' && active ? `<i>${active}</i>` : ''}${v === 'shift' && state.issues.length ? `<i class="red">${state.issues.length}</i>` : ''}</button>`).join('');
+    return vs.map(v => `<button data-a="view:${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${VIEWS[v]}${v === 'dapur' && active ? `<i>${active}</i>` : ''}${v === 'shift' && state.issues.length ? `<i class="red">${state.issues.length}</i>` : ''}${v === 'stok' && stock.lowCount() ? `<i class="red">${stock.lowCount()}</i>` : ''}</button>`).join('');
   }
 
   // ---- Jual ----
   const inCart = id => ui.cart.filter(c => c.menu === id).reduce((a, c) => a + c.qty, 0);
+  // Stok menipis hanya memberi tanda. Penjualan tidak pernah diblokir, karena catatan stok bisa terlambat.
+  const left = id => { const n = stock.portions(id); return n === null ? '' : n - inCart(id) <= 5 ? `<small>${n - inCart(id) > 0 ? `Sisa ${n - inCart(id)} porsi` : 'Stok habis'}</small>` : ''; };
   function menuView() {
     if (ctx.device.role === 'kasir' && !myShift()) return openShiftForm();
     const n = ui.cart.reduce((a, c) => a + c.qty, 0);
     const menu = state.menu.filter(m => m.active), cats = [...new Set(menu.map(m => m.cat))], cat = cats.includes(ui.cat) ? ui.cat : cats[0];
     if (!menu.length) return '<p class="empty">Belum ada menu yang dijual. Tambahkan di Atur.</p>';
     return `<div class="tabs">${cats.map(c => `<button data-a="cat:${esc(c)}" aria-pressed="${cat === c}">${esc(c)}</button>`).join('')}</div>
-      <div class="menu">${menu.filter(m => m.cat === cat).map(m => `<button class="c${cats.indexOf(m.cat) % 4}" data-a="add:${esc(m.id)}"><b>${esc(m.name)}</b><span>${rp(m.price)}</span>${inCart(m.id) ? `<i>${inCart(m.id)}</i>` : ''}</button>`).join('')}</div>
+      <div class="menu">${menu.filter(m => m.cat === cat).map(m => `<button class="c${cats.indexOf(m.cat) % 4}" data-a="add:${esc(m.id)}"><b>${esc(m.name)}</b><span>${rp(m.price)}</span>${left(m.id)}${inCart(m.id) ? `<i>${inCart(m.id)}</i>` : ''}</button>`).join('')}</div>
       ${n ? `<button class="bar go" data-a="sheet"><span>${n} item</span><b>${rp(totals(ui.cart, state.store.taxPct).total)}</b></button>` : ''}`;
   }
   const pinField = '<label for="pin">PIN</label><input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" required>';
@@ -671,7 +911,7 @@ async function mount(root, ctx) {
   async function send() {
     if (!ui.cart.length) return;
     const ex = ui.table && state.openByTable.get(ui.table)?.[0], id = ex?.id ?? newId();
-    const lines = ui.cart.map(({ menu, ...c }) => ({ ...c, id: newId() }));
+    const lines = ui.cart.map(({ menu, ...c }) => ({ ...c, menuId: menu, id: newId() }));
     await sync.commit(seq => [...(ex ? [] : [{ type: 'order.open', entityId: id, payload: { number: `${ctx.device.code}-${String(seq).padStart(4, '0')}`, table: ui.table, taxPct: state.store.taxPct } }]), { type: 'kitchen.send', entityId: id, payload: { lines } }]);
     ui.cart = []; ui.table = null; ui.orderId = id; ui.sheet = false; saveUi();
   }
@@ -693,9 +933,11 @@ async function mount(root, ctx) {
   }
   const ask = (title, then, fields) => { ui.dialog = { type: 'approve', title, then, fields }; };
   const amountField = (label, v) => `<label for="amt">${label}</label><input id="amt" name="amount" inputmode="numeric" value="${v ? rp(v).slice(2) : ''}" data-money required>`;
+  const stock = stockUi({ ui, esc, money, ask, toast, sync, root, pinField, saveUi, state: () => state, unlocked: () => unlocked });
+  Object.assign(dialogs, stock.dialogs);
   const needShift = () => { if (myShift()) return true; toast('Buka shift dulu.', true); return false; };
   const A = {
-    view: v => { ui.view = v; if (v !== 'atur') unlocked = null; ui.sheet = false; saveUi(); }, cat: c => { ui.cat = c; }, station: s => { ui.station = s; saveUi(); },
+    view: v => { ui.view = v; if (v !== 'atur' && v !== 'stok') unlocked = null; ui.sheet = false; saveUi(); }, cat: c => { ui.cat = c; }, station: s => { ui.station = s; saveUi(); },
     add: id => { const m = state.menu.find(x => x.id === id), c = ui.cart.find(x => x.menu === id && !x.note); if (c) c.qty++; else ui.cart.push({ menu: id, name: m.name, price: m.price, station: m.station, qty: 1, note: '' }); saveUi(); },
     inc: i => { ui.cart[i].qty++; saveUi(); }, dec: i => { if (--ui.cart[i].qty < 1) ui.cart.splice(i, 1); if (!ui.cart.length) ui.sheet = false; saveUi(); },
     note: i => { ui.dialog = { type: 'note', i: +i }; }, table: () => { ui.dialog = { type: 'table' }; }, setTable: t => { ui.table = t || null; ui.dialog = null; saveUi(); },
@@ -741,7 +983,9 @@ async function mount(root, ctx) {
     const F = {
     unlock: async f => { unlocked = (await checkPin(f.get('pin'), sync.staff.filter(s => s.role === 'supervisor'))).name; },
     item: async f => { const name = String(f.get('name')).trim(), cat = String(f.get('cat')).trim(); if (!name || !cat) throw new Error('Isi nama dan kategori.'); await sync.commit([{ type: 'item.save', entityId: 'menu', payload: { id: ui.dialog.item.id ?? newId(), name, cat, price: money(f.get('price')), station: f.get('station'), active: f.has('active'), approvedBy: unlocked } }]); ui.dialog = null; toast('Menu disimpan.'); },
-    bulk: async f => { const { items, errors } = parseMenu(f.get('text')); if (errors.length) throw new Error(errors.slice(0, 3).join('. ')); if (!items.length) throw new Error('Daftar menu kosong.'); await sync.commit([{ type: 'menu.replace', entityId: 'menu', payload: { items, approvedBy: unlocked } }]); ui.dialog = null; toast(`${items.length} menu disimpan.`); },
+    bulk: async f => { const { items, errors } = parseMenu(f.get('text'));
+      // Menu bernama sama mempertahankan ID, supaya resepnya tidak lepas.
+      const ids = new Map(state.menu.map(m => [m.name.toLowerCase(), m.id])); for (const m of items) { const id = ids.get(m.name.toLowerCase()); if (id) { m.id = id; ids.delete(m.name.toLowerCase()); } } if (errors.length) throw new Error(errors.slice(0, 3).join('. ')); if (!items.length) throw new Error('Daftar menu kosong.'); await sync.commit([{ type: 'menu.replace', entityId: 'menu', payload: { items, approvedBy: unlocked } }]); ui.dialog = null; toast(`${items.length} menu disimpan.`); },
     settings: async f => {
       const list = k => [...new Set(String(f.get(k)).split(/[\n,]/).map(x => x.trim()).filter(Boolean))], name = String(f.get('name')).trim(), taxPct = Number(String(f.get('tax')).replace(',', '.')), tables = list('tables');
       if (!name) throw new Error('Isi nama toko.'); if (!(taxPct >= 0 && taxPct <= 100)) throw new Error('Pajak harus 0 sampai 100.'); if (tables.length > 200 || tables.some(t => t.length > 20)) throw new Error('Maksimal 200 meja, nama paling panjang 20 huruf.');
@@ -768,6 +1012,7 @@ async function mount(root, ctx) {
       print(method === 'tunai').then(r => { dlg.print = r; render(); });
     },
   };
+  Object.assign(A, stock.A); Object.assign(F, stock.F);
   async function act(fn, ...args) {
     if (busy) return; busy = true;
     try { await fn(...args); } catch (e) { toast(e.message || 'Gagal menyimpan. Coba lagi.', true); }
@@ -822,8 +1067,16 @@ for (const [role, name, code] of DEV) {
   const db = new MemoryDb(); db.persistent = true;
   const device = { id: 'demo-' + role, code, name, role };
   const sync = syncs[role] = new Sync({ db, api: demoApi, deviceId: device.id, interval: 900 }); await sync.load();
+  if (role === 'kasir') {
+    // Harga dan resep contoh, bukan acuan.
+    const by = { approvedBy: 'Supervisor contoh' }, I = [['kopi', 'Kopi bubuk', 'g', 500, 'bungkus', 1000, 2, 150000], ['susu', 'Susu segar', 'ml', 2000, 'karton', 1000, 6, 20000], ['gula', 'Gula aren cair', 'ml', 500, 'botol', 1000, 2, 40000], ['beras', 'Beras', 'g', 3000, 'karung', 5000, 1, 75000], ['telur', 'Telur', 'pcs', 10, '', 1, 30, 2000], ['ayamp', 'Ayam potong', 'pcs', 8, '', 1, 7, 9000]];
+    const R = { kopsu: { kopi: 18, susu: 120, gula: 20 }, amer: { kopi: 18 }, latte: { kopi: 18, susu: 180 }, tubruk: { kopi: 12 }, nasgor: { beras: 120, telur: 1 }, ayam: { beras: 120, ayamp: 1 } };
+    await sync.commit(I.map(([id, name, unit, min, buyUnit, buyFactor]) => ({ type: 'ingredient.save', entityId: 'stok', payload: { id, name, unit, min, buyUnit, buyFactor, active: true, ...by } })));
+    await sync.commit(Object.entries(R).map(([menuId, r]) => ({ type: 'recipe.save', entityId: 'stok', payload: { menuId, lines: Object.entries(r).map(([id, qty]) => ({ id, qty })), ...by } })));
+    await sync.commit([{ type: 'stock.receive', entityId: 'stok', payload: { loc: 'Dapur', supplier: 'Pemasok contoh', lines: I.map(([id, , , , , f, n, c]) => ({ id, qty: n * f, cost: n * c })) } }]);
+  }
   if (role === 'kasir') await sync.commit([{ type: 'shift.open', entityId: newId(), payload: { cash: 200000, staff: 'Kasir contoh' } }]);
-  if (role === 'pelayan') for (const [table, items] of [['2', [['soto', 2, ''], ['jeruk', 2, 'es sedikit']]], ['5', [['ayam', 1, 'tidak pedas'], ['teh', 1, '']]]]) await sync.commit(seq => [{ type: 'order.open', entityId: 'meja' + table, payload: { number: `${code}-${String(seq).padStart(4, '0')}`, table, taxPct: STORE.taxPct } }, { type: 'kitchen.send', entityId: 'meja' + table, payload: { lines: items.map(([id, qty, note]) => { const m = MENU.find(x => x.id === id); return { id: newId(), name: m.name, price: m.price, station: m.station, qty, note }; }) } }]);
+  if (role === 'pelayan') for (const [table, items] of [['2', [['soto', 2, ''], ['jeruk', 2, 'es sedikit']]], ['5', [['ayam', 1, 'tidak pedas'], ['teh', 1, '']]]]) await sync.commit(seq => [{ type: 'order.open', entityId: 'meja' + table, payload: { number: `${code}-${String(seq).padStart(4, '0')}`, table, taxPct: STORE.taxPct } }, { type: 'kitchen.send', entityId: 'meja' + table, payload: { lines: items.map(([id, qty, note]) => { const m = MENU.find(x => x.id === id); return { id: newId(), menuId: m.id, name: m.name, price: m.price, station: m.station, qty, note }; }) } }]);
   await mount($('#d-' + role), { db, sync, api: demoApi, device, canPrint: false, warn: '' }); sync.start();
 }
 drawPrinter();
