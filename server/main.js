@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
+import { lanIps } from './cert.js';
 import { createHub } from './hub.js';
 
 const env = process.env, port = Number(env.PORT ?? 8443);
@@ -12,7 +12,7 @@ const hub = createHub({
   tls: has ? { key: fs.readFileSync('certs/server.key'), cert: fs.readFileSync('certs/server.crt') } : undefined,
 });
 await hub.listen(port);
-const ips = Object.values(os.networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => i.address);
+const ips = lanIps();
 const proto = has ? 'https' : 'http';
 console.log(`Server toko jalan.\nLayar server : ${proto}://localhost:${port}/server`);
 for (const ip of ips) console.log(`Perangkat    : ${proto}://${ip}:${port}`);

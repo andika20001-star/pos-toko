@@ -1,4 +1,4 @@
 data/
-certs/
+certs*/
 node_modules/
 *.zip

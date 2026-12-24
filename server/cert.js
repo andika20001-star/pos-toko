@@ -4,6 +4,10 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** IP jaringan toko, tanpa adaptor virtual seperti WSL atau VirtualBox. */
+export const lanIps = () => Object.entries(os.networkInterfaces()).filter(([n]) => !/vEthernet|virtualbox|vmware|wsl|docker/i.test(n)).flatMap(([, a]) => a).filter(i => i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254.')).map(i => i.address);
 
 export function makeCert(dir, extra = []) {
   if (fs.existsSync(path.join(dir, 'server.key'))) throw new Error(`Sertifikat sudah ada di ${dir}. Hapus folder itu dulu bila ingin membuat ulang. Semua perangkat harus memasang sertifikat baru.`);
@@ -25,7 +29,7 @@ export function makeCert(dir, extra = []) {
   return { names, addrs };
 }
 
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
   try { const r = makeCert('certs', process.argv.slice(2)); console.log(`Sertifikat dibuat, berlaku 800 hari untuk:\n  ${[...r.names, ...r.addrs].join('\n  ')}\nAtur IP tetap untuk komputer ini di router.`); }
   catch (e) { console.error(e.code === 'ENOENT' ? 'openssl tidak ditemukan. Di Windows, jalankan dari Git Bash.' : e.message); process.exit(1); }
 }

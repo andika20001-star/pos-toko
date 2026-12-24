@@ -6,6 +6,8 @@ Prototipe untuk membuktikan tiga hal: kasir tetap jalan saat offline, semua pera
 
 Perlu Node.js 22.13 atau lebih baru, dan openssl (di Windows, pakai Git Bash). Tidak ada paket lain yang dipasang.
 
+**Windows:** pasang Node.js LTS dan Git, lalu klik dua kali `MULAI-WINDOWS.bat`. Sertifikat, IP printer, uji cetak, dan server diatur dari sana. Langkah di bawah untuk Mac atau Linux.
+
 1. Atur IP tetap untuk komputer ini di router.
 2. Buat sertifikat HTTPS, satu kali: `npm run cert`
 3. Jalankan server dengan IP printer struk (LAN, port 9100): `PRINTER=tcp://192.168.1.50:9100 npm start`
